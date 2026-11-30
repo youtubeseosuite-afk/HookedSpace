@@ -1,5 +1,5 @@
 // src/app/(app)/fiskeskole/[kategori]/[slug]/page.tsx
-// NY FIL. Én artikel i Fiskeskolen: brødkrummer, forsidebillede, indholdsfortegnelse, teksten, seneste fangster af artiklens arter
+// OPDATERET (Nyttig, Gem, Del, læst med badges og kommentarer). Én artikel i Fiskeskolen: brødkrummer, forsidebillede, indholdsfortegnelse, teksten, seneste fangster af artiklens arter
 // og relaterede artikler. Opmærkning til Google: Article, BreadcrumbList og FAQPage (fra "Spørgsmål og svar").
 // Admins kan se kladder og planlagte artikler med en markering øverst. Alle andre ser kun udgivne.
 
@@ -7,13 +7,26 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Clock, CalendarDays, ListOrdered, Eye } from "lucide-react";
-import { articleCategory, articleImageUrl, articlePath, faqFromMarkdown, levelLabel, tableOfContents } from "@/lib/article-options";
+import {
+  ARTICLE_COMMENT_SELECT,
+  articleCategory,
+  articleImageUrl,
+  articlePath,
+  faqFromMarkdown,
+  levelLabel,
+  tableOfContents,
+  type ArticleComment,
+} from "@/lib/article-options";
 import { getArticle, isLive, latestCatches, relatedArticles } from "@/lib/articles";
 import { getCurrentProfile } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
 import ArticleBody from "@/components/article-body";
 import ArticleCard from "@/components/article-card";
 import Breadcrumbs, { JsonLd } from "../../breadcrumbs";
 import ViewCounter from "../../view-counter";
+import ArticleActions from "./article-actions";
+import ReadTracker from "./read-tracker";
+import ArticleComments from "./article-comments";
 
 type Params = { kategori: string; slug: string };
 
@@ -58,11 +71,22 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
   const { kategori, slug } = await params;
   const category = articleCategory(kategori);
   if (!category) notFound();
-  const [a, { userId }] = await Promise.all([getArticle(category.key, slug), getCurrentProfile()]);
+  const [a, { userId, profile }] = await Promise.all([getArticle(category.key, slug), getCurrentProfile()]);
   if (!a) notFound();
 
   const live = isLive(a);
-  const [related, catches] = await Promise.all([relatedArticles(a), latestCatches(a.species_ids)]);
+  const supabase = await createClient();
+  const none = Promise.resolve({ data: null, count: null });
+  const [related, catches, comments, useful, saved, readRow, readCount, admin] = await Promise.all([
+    relatedArticles(a),
+    latestCatches(a.species_ids),
+    supabase.from("article_comments").select(ARTICLE_COMMENT_SELECT).eq("article_id", a.id).order("created_at").limit(300),
+    userId ? supabase.from("article_useful").select("article_id").eq("article_id", a.id).eq("user_id", userId).maybeSingle() : none,
+    userId ? supabase.from("article_saves").select("article_id").eq("article_id", a.id).eq("user_id", userId).maybeSingle() : none,
+    userId ? supabase.from("article_reads").select("article_id").eq("article_id", a.id).eq("user_id", userId).maybeSingle() : none,
+    userId ? supabase.from("article_reads").select("article_id", { count: "exact", head: true }).eq("user_id", userId) : none,
+    userId ? supabase.rpc("is_site_admin", { uid: userId }) : Promise.resolve({ data: false }),
+  ]);
   const toc = tableOfContents(a.body);
   const faq = faqFromMarkdown(a.body);
   const level = levelLabel(a.level);
@@ -154,6 +178,20 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
           <ArticleBody markdown={a.body} />
         </div>
 
+        {live && (
+          <div className="mt-8">
+            <ArticleActions
+              articleId={a.id}
+              path={articlePath(a)}
+              title={a.title}
+              viewerId={userId}
+              initialUseful={!!useful.data}
+              initialUsefulCount={a.useful_count}
+              initialSaved={!!saved.data}
+            />
+          </div>
+        )}
+
         {a.tags.length > 0 && (
           <ul className="mt-8 flex flex-wrap gap-2" aria-label="Emner">
             {a.tags.map((t) => (
@@ -165,6 +203,19 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
         )}
       </article>
 
+      {live && (
+        <div className="mt-6">
+          <ReadTracker
+            articleId={a.id}
+            viewerId={userId}
+            username={profile?.username ?? null}
+            initialRead={!!readRow.data}
+            initialCount={readCount.count ?? 0}
+            minSeconds={Math.min(45, Math.max(10, a.reading_minutes * 15))}
+          />
+        </div>
+      )}
+
       {!userId && (
         <aside className="mt-8 rounded-2xl bg-deep-900 p-5 text-mist-50">
           <p className="text-lg font-bold">Fangede du noget?</p>
@@ -173,6 +224,17 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
             Opret profil
           </Link>
         </aside>
+      )}
+
+      {live && (
+        <div className="mt-10">
+          <ArticleComments
+            articleId={a.id}
+            viewerId={userId}
+            isAdmin={admin.data === true}
+            initial={(comments.data ?? []) as unknown as ArticleComment[]}
+          />
+        </div>
       )}
 
       {catches.length > 0 && (

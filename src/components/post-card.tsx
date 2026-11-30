@@ -1,13 +1,14 @@
 // src/components/post-card.tsx
-// OPDATERET (viser "redigeret" på opslag, der er rettet). Viser ét opslag: forfatter, følelse, taggede venner, sted, tekst, fangstdetaljer, billeder (1–5), reaktioner, kommentarer og deling.
+// OPDATERET (viser artikler fra Fiskeskolen, der er delt i feedet). Viser ét opslag: forfatter, følelse, taggede venner, sted, tekst, fangstdetaljer, billeder (1–5), reaktioner, kommentarer og deling.
 
 import Link from "next/link";
-import { Globe, Users, Lock, Fish, Trophy, MapPin, Repeat2, ChevronRight } from "lucide-react";
+import { Globe, Users, Lock, Fish, Trophy, MapPin, Repeat2, ChevronRight, GraduationCap } from "lucide-react";
 import type { FeedPost } from "@/lib/posts";
 import { getFeeling } from "@/lib/feelings";
 import PostActions from "@/components/post-actions";
 import PostMenu from "@/components/post-menu";
 import FlexBadge from "@/components/flex-badge";
+import { articleCategory, articleImageUrl, articlePath } from "@/lib/article-options";
 
 function Avatar({ name, url, small = false }: { name: string; url: string | null; small?: boolean }) {
   const size = small ? "h-8 w-8 text-xs" : "h-10 w-10 text-sm";
@@ -139,6 +140,7 @@ function PostHeader({
             </>
           )}
           {sharedLabel && <> delte et opslag</>}
+          {!sharedLabel && post.shared_article && <> delte en artikel fra Fiskeskolen</>}
           {feeling && (
             <>
               {" "}føler sig {feeling.emoji} <span className="font-medium text-deep-900">{feeling.label}</span>
@@ -184,6 +186,30 @@ function PostHeader({
   );
 }
 
+// Artikel fra Fiskeskolen, delt i feedet
+function SharedArticle({ article: a, small }: { article: NonNullable<FeedPost["shared_article"]>; small: boolean }) {
+  const cat = articleCategory(a.category);
+  return (
+    <Link
+      href={articlePath(a)}
+      className={`${small ? "mx-3" : "mx-4"} mb-3 block overflow-hidden rounded-xl ring-1 ring-mist-100 transition hover:ring-deep-700`}
+    >
+      {a.cover_path && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={articleImageUrl(a.cover_path)} alt="" loading="lazy" className="aspect-[16/9] w-full object-cover" />
+      )}
+      <span className="block bg-mist-50 px-4 py-3">
+        <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-reed-500">
+          <GraduationCap className="h-3.5 w-3.5" aria-hidden /> Fiskeskolen{cat ? ` · ${cat.label}` : ""}
+        </span>
+        <span className="mt-1 block font-bold leading-snug text-deep-950">{a.title}</span>
+        {a.teaser && <span className="mt-0.5 line-clamp-2 block text-sm text-deep-800">{a.teaser}</span>}
+        <span className="mt-1.5 block text-xs text-deep-700">{a.reading_minutes} min. læsning</span>
+      </span>
+    </Link>
+  );
+}
+
 // Tekst, fangstdetaljer og billeder
 function PostBody({ post, small = false }: { post: FeedPost; small?: boolean }) {
   const pad = small ? "px-3" : "px-4";
@@ -219,6 +245,8 @@ function PostBody({ post, small = false }: { post: FeedPost; small?: boolean }) 
         </div>
       )}
 
+      {post.shared_article && <SharedArticle article={post.shared_article} small={small} />}
+
       <ImageGrid images={post.images} />
     </>
   );
@@ -238,7 +266,7 @@ export default function PostCard({ post }: { post: FeedPost }) {
     <PostMenu
       postId={post.id}
       isOwner={isOwner}
-      canEdit={isOwner && !post.is_share}
+      canEdit={isOwner && !post.is_share && !post.shared_article}
       authorId={post.author.id}
       authorName={post.author.display_name ?? post.author.username}
     />
