@@ -1,5 +1,5 @@
 // src/components/guest-shell.tsx
-// OPDATERET (højre sidebar med de nyeste auktioner). Rammen for gæster (ikke logget ind): topbar med Log ind / Opret profil,
+// OPDATERET (link til Fiskeskolen i topbaren). Rammen for gæster (ikke logget ind): topbar med Log ind / Opret profil,
 // og en fast bjælke i bunden der opfordrer til at oprette en profil. Kun gæster ser den.
 
 import Link from "next/link";
@@ -36,7 +36,10 @@ export default function GuestShell({ children, rightRail }: { children: React.Re
             FiskoMan
           </Link>
           <nav className="flex items-center gap-1">
-            <Link href="/auktioner" className="hidden rounded-lg px-3 py-1.5 text-sm font-semibold hover:bg-deep-800 sm:block">
+            <Link href="/fiskeskole" className="hidden rounded-lg px-3 py-1.5 text-sm font-semibold hover:bg-deep-800 sm:block">
+              Fiskeskolen
+            </Link>
+            <Link href="/auktioner" className="hidden rounded-lg px-3 py-1.5 text-sm font-semibold hover:bg-deep-800 md:block">
               GrejAuktionen
             </Link>
             <Link href="/login" className="rounded-lg px-3 py-1.5 text-sm font-semibold hover:bg-deep-800">

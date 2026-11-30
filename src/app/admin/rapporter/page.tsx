@@ -1,5 +1,5 @@
 // src/app/admin/rapporter/page.tsx
-// OPDATERET (rapporter om auktioner). Admin: rapporter fra brugerne. Viser det rapporterede indhold (også private opslag med billeder),
+// OPDATERET (rapporter om kommentarer på artikler). Admin: rapporter fra brugerne. Viser det rapporterede indhold (også private opslag med billeder),
 // hvem der rapporterede, og hvor mange rapporter indholdet har. Filtrér på status og type.
 
 import type { Metadata } from "next";
@@ -29,6 +29,7 @@ const TYPES = [
   { key: "profiler", label: "Profiler", value: "user" },
   { key: "grupper", label: "Grupper", value: "group" },
   { key: "auktioner", label: "Auktioner", value: "auction" },
+  { key: "artikler", label: "Artikelkommentarer", value: "article_comment" },
 ] as const;
 
 const VISIBILITY_LABEL: Record<string, string> = { public: "Offentlig", followers: "Kun følgere", private: "Privat" };
@@ -36,7 +37,7 @@ const VISIBILITY_LABEL: Record<string, string> = { public: "Offentlig", follower
 type Report = {
   id: string;
   reporter_id: string | null;
-  target_type: "post" | "comment" | "user" | "group" | "auction";
+  target_type: "post" | "comment" | "user" | "group" | "auction" | "article_comment";
   target_id: string;
   target_user_id: string | null;
   reason: string;
@@ -59,6 +60,7 @@ type PostT = {
   group: { name: string; slug: string } | null;
   post_images: { storage_path: string; position: number }[] | null;
 };
+type ArticleCommentT = { id: string; body: string; created_at: string; article: { title: string; slug: string; category: string } | null };
 type CommentT = { id: string; body: string; created_at: string; post_id: string; post: { body: string | null } | null };
 type AuctionT = {
   id: string;
@@ -132,6 +134,7 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
   const commentIds = idsOf("comment");
   const groupIds = idsOf("group");
   const auctionIds = idsOf("auction");
+  const articleCommentIds = idsOf("article_comment");
   const userTargetIds = idsOf("user");
   const personIds = [
     ...new Set(
@@ -142,7 +145,7 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
   const targetUserIds = [...new Set(reports.map((r) => r.target_user_id).filter((x): x is string => Boolean(x)))];
 
   const empty = { data: [] as never[] };
-  const [postsRes, commentsRes, groupsRes, peopleRes, bansRes, siblingsRes, auctionsRes] = await Promise.all([
+  const [postsRes, commentsRes, groupsRes, peopleRes, bansRes, siblingsRes, auctionsRes, articleCommentsRes] = await Promise.all([
     postIds.length
       ? db
           .from("posts")
@@ -166,12 +169,16 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
           .select("id, title, description, status, bid_count, current_price, start_price, auction_images ( storage_path, position )")
           .in("id", auctionIds)
       : empty,
+    articleCommentIds.length
+      ? db.from("article_comments").select("id, body, created_at, article:articles ( title, slug, category )").in("id", articleCommentIds)
+      : empty,
   ]);
 
   const posts = new Map(((postsRes.data ?? []) as unknown as PostT[]).map((p) => [p.id, p]));
   const comments = new Map(((commentsRes.data ?? []) as unknown as CommentT[]).map((c) => [c.id, c]));
   const groups = new Map(((groupsRes.data ?? []) as GroupT[]).map((g) => [g.id, g]));
   const auctions = new Map(((auctionsRes.data ?? []) as unknown as AuctionT[]).map((a) => [a.id, a]));
+  const articleComments = new Map(((articleCommentsRes.data ?? []) as unknown as ArticleCommentT[]).map((c) => [c.id, c]));
   const people = new Map(((peopleRes.data ?? []) as Person[]).map((p) => [p.id, p]));
   const now = Date.now();
   const banned = new Set(
@@ -233,10 +240,11 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
             const group = r.target_type === "group" ? groups.get(r.target_id) : undefined;
             const userTarget = r.target_type === "user" ? people.get(r.target_id) : undefined;
             const auction = r.target_type === "auction" ? auctions.get(r.target_id) : undefined;
-            const exists = Boolean(post || comment || group || userTarget || auction);
+            const articleComment = r.target_type === "article_comment" ? articleComments.get(r.target_id) : undefined;
+            const exists = Boolean(post || comment || group || userTarget || auction || articleComment);
             const total = totalByTarget.get(r.target_id) ?? 1;
             const targetLabel =
-              r.target_type === "post" ? "opslaget" : r.target_type === "comment" ? "kommentaren" : r.target_type === "auction" ? "auktionen" : "gruppen";
+              r.target_type === "post" ? "opslaget" : r.target_type === "comment" || r.target_type === "article_comment" ? "kommentaren" : r.target_type === "auction" ? "auktionen" : "gruppen";
             const images = [...(post?.post_images ?? [])].sort((a, b) => a.position - b.position);
 
             return (
@@ -330,6 +338,24 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
                       {comment.post?.body && (
                         <p className="line-clamp-2 border-l-2 border-mist-100 pl-2 text-xs text-deep-700">
                           Til opslaget: {comment.post.body}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {articleComment && (
+                    <div className="space-y-1">
+                      <p className="text-xs text-deep-700">{dkDateTime(articleComment.created_at)}</p>
+                      <p className="whitespace-pre-line text-sm text-deep-950">{articleComment.body}</p>
+                      {articleComment.article && (
+                        <p className="border-l-2 border-mist-100 pl-2 text-xs text-deep-700">
+                          Til artiklen:{" "}
+                          <Link
+                            href={`/fiskeskole/${articleComment.article.category}/${articleComment.article.slug}#kommentarer`}
+                            className="font-medium hover:underline"
+                          >
+                            {articleComment.article.title}
+                          </Link>
                         </p>
                       )}
                     </div>

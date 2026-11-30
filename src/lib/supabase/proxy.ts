@@ -1,11 +1,11 @@
 // src/lib/supabase/proxy.ts
-// OPDATERET (gæster kan også se Fiskeskolen). Holder login-sessionen frisk ved hver forespørgsel og sender ikke-loggede brugere til /login.
+// OPDATERET (sitemap.xml og robots.txt er åbne for Google). Holder login-sessionen frisk ved hver forespørgsel og sender ikke-loggede brugere til /login.
 
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 // Sider man kan se uden at være logget ind
-const PUBLIC_PATHS = ["/", "/login", "/auth", "/privatliv", "/p", "/bortvist", "/faq", "/regler", "/feed", "/u", "/g", "/auktioner", "/fiskeskole"];
+const PUBLIC_PATHS = ["/", "/login", "/auth", "/privatliv", "/p", "/bortvist", "/faq", "/regler", "/feed", "/u", "/g", "/auktioner", "/fiskeskole", "/sitemap.xml", "/robots.txt"];
 
 function isPublic(pathname: string) {
   return PUBLIC_PATHS.some((p) => pathname === p || (p !== "/" && pathname.startsWith(p + "/")));

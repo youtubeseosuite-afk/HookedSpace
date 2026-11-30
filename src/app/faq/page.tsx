@@ -1,5 +1,5 @@
 // src/app/faq/page.tsx
-// OPDATERET (spørgsmål om GrejAuktionen). Ofte stillede spørgsmål. Offentlig side. Linker videre til Flex-forklaringen (/flex) og reglerne (/regler).
+// OPDATERET (spørgsmål om Fiskeskolen). Ofte stillede spørgsmål. Offentlig side. Linker videre til Flex-forklaringen (/flex) og reglerne (/regler).
 
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -8,7 +8,7 @@ import InfoPage from "@/components/info-page";
 
 export const metadata: Metadata = {
   title: "FAQ",
-  description: "Svar på de mest almindelige spørgsmål om FiskoMan: opslag, grupper, badges, Flex, privatliv og regler.",
+  description: "Svar på de mest almindelige spørgsmål om FiskoMan: opslag, grupper, badges, Flex, Fiskeskolen, GrejAuktionen, privatliv og regler.",
 };
 
 type QA = { q: string; a: React.ReactNode };
@@ -121,6 +121,32 @@ const SECTIONS: { title: string; items: QA[] }[] = [
     ],
   },
   {
+    title: "Fiskeskolen",
+    items: [
+      {
+        q: "Hvad er Fiskeskolen?",
+        a: (
+          <>
+            Artikler og guides om havørredfiskeri, fluefiskeri, put & take, geddefiskeri og havfiskeri. Alle kan læse med, også uden
+            profil. <A href="/fiskeskole">Gå til Fiskeskolen</A>.
+          </>
+        ),
+      },
+      {
+        q: "Kan jeg få badges for at læse?",
+        a: "Ja. En artikel tæller som læst, når du har læst den til ende. Du får Skolebænken for 5 artikler, Flittig elev for 10 og Fiskeprofessor for 25. Under hver artikel kan du se, hvor langt du er.",
+      },
+      {
+        q: "Hvor finder jeg de artikler, jeg har gemt?",
+        a: "Tryk på Gem under en artikel. Du finder dem på din profil under fanen Gemt. Kun du kan se dem.",
+      },
+      {
+        q: "Hvordan deler jeg en artikel?",
+        a: "Tryk på Del under artiklen. Du kan dele den i dit feed med din egen tekst, på Facebook, i Messenger eller kopiere linket.",
+      },
+    ],
+  },
+  {
     title: "GrejAuktionen",
     items: [
       {
@@ -163,7 +189,7 @@ const SECTIONS: { title: string; items: QA[] }[] = [
       },
       {
         q: "Hvordan rapporterer jeg noget?",
-        a: "Tryk på ••• på et opslag eller en profil, eller på Rapportér under en kommentar. Vi ser på alle rapporter. Den, du rapporterer, får ikke at vide, at det var dig.",
+        a: "Tryk på ••• på et opslag eller en profil, eller på Rapportér under en kommentar (også under artikler). Vi ser på alle rapporter. Den, du rapporterer, får ikke at vide, at det var dig.",
       },
       {
         q: "Hvad sker der, når jeg blokerer nogen?",

@@ -1,12 +1,12 @@
 // src/components/app-shell.tsx
-// OPDATERET (nyt navn: FiskoMan). App-rammen: smal sidebar på tablet/desktop (ikoner, tekst ved hover) og topbar med burger-menu på mobil.
+// OPDATERET (menupunktet Fiskeskolen). App-rammen: smal sidebar på tablet/desktop (ikoner, tekst ved hover) og topbar med burger-menu på mobil.
 
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, PlusCircle, Search, User, Users, Settings, LogOut, Menu, X, Bell, HelpCircle, Gavel, type LucideIcon } from "lucide-react";
+import { Home, PlusCircle, Search, User, Users, Settings, LogOut, Menu, X, Bell, HelpCircle, Gavel, GraduationCap, type LucideIcon } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { LogoBadge } from "@/components/logo";
 import RightRail from "@/components/right-rail";
@@ -91,6 +91,7 @@ export default function AppShell({
     { href: NOTIFICATIONS_PATH, label: "Notifikationer", icon: Bell, badge: unread },
     { href: "/grupper", label: "Grupper", icon: Users },
     { href: "/auktioner", label: "GrejAuktionen", icon: Gavel },
+    { href: "/fiskeskole", label: "Fiskeskolen", icon: GraduationCap },
     { href: "/opdag", label: "Find fiskere", icon: Search },
     { href: `/u/${username}`, label: "Min profil", icon: User },
     { href: "/indstillinger", label: "Indstillinger", icon: Settings },
