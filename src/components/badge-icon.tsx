@@ -1,5 +1,5 @@
 // src/components/badge-icon.tsx
-// NY FIL. Viser et badges billede fra /public/badges/<id>.webp. Badges uden billede vises med deres emoji.
+// OPDATERET (billeder til Fiskeskolens badges). Viser et badges billede fra /public/badges/<id>.webp. Badges uden billede vises med deres emoji.
 
 // Badges der har et billede i public/badges. Tilføj id'et her, når der kommer nye billeder.
 const WITH_IMAGE = new Set<string>([
@@ -7,6 +7,7 @@ const WITH_IMAGE = new Set<string>([
   "forste_genudsat", "genudsat_10", "trofaejaeger", "udfordrer",
   "arter_5", "arter_10", "arter_20", "arter_alle",
   "vinterfisker", "aaret_rundt",
+  "skole_5", "skole_10", "skole_25",
   ...Array.from({ length: 31 }, (_, i) => `ekspert_${i + 1}`),
 ]);
 
