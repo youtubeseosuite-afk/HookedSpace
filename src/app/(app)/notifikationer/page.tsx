@@ -1,5 +1,5 @@
 // src/app/(app)/notifikationer/page.tsx
-// OPDATERET (notifikationer fra GrejAuktionen). Liste over notifikationer (reaktioner, kommentarer, tags, delinger, nye følgere, badges og auktioner).
+// OPDATERET (kommentarer på artikler i Fiskeskolen). Liste over notifikationer (reaktioner, kommentarer, tags, delinger, nye følgere, badges og auktioner).
 // Ulæste markeres med en prik og bliver markeret som læst, når siden åbnes.
 
 import type { Metadata } from "next";
@@ -31,7 +31,8 @@ type NotificationType =
   | "auction_sold"
   | "auction_unsold"
   | "auction_message"
-  | "auction_rating";
+  | "auction_rating"
+  | "article_comment";
 
 type AuctionType = Extract<NotificationType, `auction_${string}`>;
 
@@ -50,6 +51,7 @@ type Row = {
   challenge: { title: string; emoji: string; description: string } | null;
   group: { slug: string; name: string } | null;
   auction: { id: string; title: string; final_price: number | null; current_price: number | null } | null;
+  article: { slug: string; category: string; title: string } | null;
 };
 
 const TEXT: Record<Exclude<NotificationType, "badge" | "challenge" | "group_request" | "group_approved" | "flex_level" | AuctionType>, string> = {
@@ -58,6 +60,7 @@ const TEXT: Record<Exclude<NotificationType, "badge" | "challenge" | "group_requ
   tag: "taggede dig i et opslag",
   follow: "begyndte at følge dig",
   share: "delte dit opslag",
+  article_comment: "kommenterede din artikel",
 };
 
 function hrefFor(n: Row, me: CurrentProfile) {
@@ -69,6 +72,7 @@ function hrefFor(n: Row, me: CurrentProfile) {
       ? `/auktioner/${n.auction.id}#handel`
       : `/auktioner/${n.auction.id}`;
   }
+  if (n.type === "article_comment") return n.article ? `/fiskeskole/${n.article.category}/${n.article.slug}#kommentarer` : "/fiskeskole";
   if (n.type === "challenge") return "/feed";
   if (n.type === "group_request") return n.group ? `/g/${n.group.slug}/admin` : "/grupper";
   if (n.type === "group_approved") return n.group ? `/g/${n.group.slug}` : "/grupper";
@@ -82,6 +86,7 @@ function TypeIcon({ type }: { type: NotificationType }) {
     case "reaction":
       return <span className={`${base} bg-lure-400 text-[11px]`}>🎣</span>;
     case "comment":
+    case "article_comment":
       return (
         <span className={`${base} bg-deep-700 text-white`}>
           <MessageCircle className="h-3 w-3" />
@@ -154,7 +159,8 @@ export default async function NotifikationerPage() {
        badge:badges!notifications_badge_id_fkey ( name, emoji, description ),
        challenge:challenges!notifications_challenge_id_fkey ( title, emoji, description ),
        group:groups!notifications_group_id_fkey ( slug, name ),
-       auction:auctions!notifications_auction_id_fkey ( id, title, final_price, current_price )`
+       auction:auctions!notifications_auction_id_fkey ( id, title, final_price, current_price ),
+       article:articles!notifications_article_id_fkey ( slug, category, title )`
     )
     .order("created_at", { ascending: false })
     .limit(50);
@@ -192,6 +198,9 @@ export default async function NotifikationerPage() {
                   ? n.challenge?.description
                 : n.type === "comment"
                   ? snippet(n.comment?.body)
+                : n.type === "article_comment"
+                  ? n.article?.title
+
                   : snippet(n.post?.body);
             const unread = !n.read_at;
 

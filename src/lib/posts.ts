@@ -1,5 +1,5 @@
 // src/lib/posts.ts
-// OPDATERET (henter edited_at, så redigerede opslag kan markeres). Henter opslag (nyeste først, 10 ad gangen) og bygger billed-URL'er.
+// OPDATERET (opslag kan indeholde en delt artikel fra Fiskeskolen). Henter opslag (nyeste først, 10 ad gangen) og bygger billed-URL'er.
 // Row Level Security i databasen bestemmer, hvilke opslag brugeren må se.
 
 import { cache } from "react";
@@ -31,6 +31,16 @@ export type FeedPost = {
   shared_post_id: string | null;
   // Originalen, hvis dette er en deling. null hvis den er slettet eller ikke længere må ses.
   shared: FeedPost | null;
+  // Delt artikel fra Fiskeskolen (null hvis ingen, eller hvis den ikke længere er udgivet)
+  shared_article: {
+    id: string;
+    slug: string;
+    category: string;
+    title: string;
+    teaser: string | null;
+    cover_path: string | null;
+    reading_minutes: number;
+  } | null;
   // Gruppen opslaget er skrevet i (null = almindeligt opslag)
   group: { slug: string; name: string; privacy: "public" | "private" } | null;
   // Hvorfor opslaget vises i det anbefalede feed (friend, following, group, local, region, tagged)
@@ -48,7 +58,8 @@ const POST_SELECT = `
   post_tags ( tagged:profiles!post_tags_tagged_user_id_fkey ( id, username, display_name ) ),
   post_reactions ( count ),
   post_comments ( count ),
-  group:groups!posts_group_id_fkey ( slug, name, privacy )
+  group:groups!posts_group_id_fkey ( slug, name, privacy ),
+  shared_article:articles!posts_shared_article_id_fkey ( id, slug, category, title, teaser, cover_path, reading_minutes )
 `;
 
 export function postImageUrl(path: string) {

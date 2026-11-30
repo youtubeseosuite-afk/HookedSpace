@@ -1,5 +1,5 @@
 // src/lib/article-options.ts
-// NY FIL. Fiskeskolen: de 5 kategorier, niveauer, adresser og hjælpefunktioner. Bruges både i browseren og på serveren.
+// OPDATERET (kommentarfelter). Fiskeskolen: de 5 kategorier, niveauer, adresser og hjælpefunktioner. Bruges både i browseren og på serveren.
 
 export const ARTICLE_CATEGORIES = [
   {
@@ -127,3 +127,14 @@ export function youtubeId(url: string) {
   const m = /(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/.exec(url);
   return m ? m[1] : null;
 }
+
+// Kommentarer på artikler (samme felter i browseren og på serveren)
+export type ArticleComment = {
+  id: string;
+  body: string;
+  created_at: string;
+  user_id: string;
+  author: { username: string; display_name: string | null; avatar_url: string | null } | null;
+};
+export const ARTICLE_COMMENT_SELECT =
+  "id, body, created_at, user_id, author:profiles!article_comments_user_id_fkey ( username, display_name, avatar_url )";
