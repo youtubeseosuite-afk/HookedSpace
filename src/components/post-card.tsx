@@ -1,14 +1,15 @@
 // src/components/post-card.tsx
-// OPDATERET (viser artikler fra Fiskeskolen, der er delt i feedet). Viser ét opslag: forfatter, følelse, taggede venner, sted, tekst, fangstdetaljer, billeder (1–5), reaktioner, kommentarer og deling.
+// OPDATERET (viser auktioner fra GrejAuktionen, der er delt i feedet). Viser ét opslag: forfatter, følelse, taggede venner, sted, tekst, fangstdetaljer, billeder (1–5), reaktioner, kommentarer og deling.
 
 import Link from "next/link";
-import { Globe, Users, Lock, Fish, Trophy, MapPin, Repeat2, ChevronRight, GraduationCap } from "lucide-react";
+import { Globe, Users, Lock, Fish, Trophy, MapPin, Repeat2, ChevronRight, GraduationCap, Gavel } from "lucide-react";
 import type { FeedPost } from "@/lib/posts";
 import { getFeeling } from "@/lib/feelings";
 import PostActions from "@/components/post-actions";
 import PostMenu from "@/components/post-menu";
 import FlexBadge from "@/components/flex-badge";
 import { articleCategory, articleImageUrl, articlePath } from "@/lib/article-options";
+import { auctionImageUrl, kr } from "@/lib/auction-options";
 
 function Avatar({ name, url, small = false }: { name: string; url: string | null; small?: boolean }) {
   const size = small ? "h-8 w-8 text-xs" : "h-10 w-10 text-sm";
@@ -141,6 +142,7 @@ function PostHeader({
           )}
           {sharedLabel && <> delte et opslag</>}
           {!sharedLabel && post.shared_article && <> delte en artikel fra Fiskeskolen</>}
+          {!sharedLabel && post.shared_auction && <> delte en auktion fra GrejAuktionen</>}
           {feeling && (
             <>
               {" "}føler sig {feeling.emoji} <span className="font-medium text-deep-900">{feeling.label}</span>
@@ -210,6 +212,54 @@ function SharedArticle({ article: a, small }: { article: NonNullable<FeedPost["s
   );
 }
 
+// Auktion fra GrejAuktionen, delt i feedet
+function SharedAuction({ auction: a, small }: { auction: NonNullable<FeedPost["shared_auction"]>; small: boolean }) {
+  const first = [...(a.auction_images ?? [])].sort((x, y) => x.position - y.position)[0];
+  const ended = a.status !== "active" || new Date(a.ends_at).getTime() <= Date.now();
+  const price = a.status === "sold" ? a.final_price : (a.current_price ?? a.start_price);
+  const ends = new Date(a.ends_at).toLocaleString("da-DK", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Europe/Copenhagen",
+  });
+  return (
+    <Link
+      href={`/auktioner/${a.id}`}
+      className={`${small ? "mx-3" : "mx-4"} mb-3 flex overflow-hidden rounded-xl ring-1 ring-mist-100 transition hover:ring-deep-700`}
+    >
+      <span className="relative w-32 shrink-0 bg-mist-100 sm:w-40">
+        {first ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={auctionImageUrl(first.storage_path)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+        ) : (
+          <span className="absolute inset-0 flex items-center justify-center text-deep-700">
+            <Gavel className="h-6 w-6" aria-hidden />
+          </span>
+        )}
+      </span>
+      <span className="block min-w-0 flex-1 bg-mist-50 px-4 py-3">
+        <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-reed-500">
+          <Gavel className="h-3.5 w-3.5" aria-hidden /> GrejAuktionen
+        </span>
+        <span className="mt-1 line-clamp-2 block font-bold leading-snug text-deep-950">{a.title}</span>
+        <span className="mt-1 block text-lg font-bold text-deep-950">{kr(price)}</span>
+        <span className="block text-xs text-deep-700">
+          {a.status === "sold"
+            ? "Solgt"
+            : ended
+              ? "Afsluttet"
+              : `${a.bid_count} bud · slutter ${ends}${a.buy_now_price != null ? ` · Køb nu ${kr(a.buy_now_price)}` : ""}`}
+        </span>
+        {!ended && (
+          <span className="mt-2 inline-block rounded-lg bg-lure-400 px-3 py-1.5 text-xs font-bold text-deep-950">Se auktionen og byd</span>
+        )}
+      </span>
+    </Link>
+  );
+}
+
 // Tekst, fangstdetaljer og billeder
 function PostBody({ post, small = false }: { post: FeedPost; small?: boolean }) {
   const pad = small ? "px-3" : "px-4";
@@ -246,6 +296,7 @@ function PostBody({ post, small = false }: { post: FeedPost; small?: boolean }) 
       )}
 
       {post.shared_article && <SharedArticle article={post.shared_article} small={small} />}
+      {post.shared_auction && <SharedAuction auction={post.shared_auction} small={small} />}
 
       <ImageGrid images={post.images} />
     </>
@@ -266,7 +317,7 @@ export default function PostCard({ post }: { post: FeedPost }) {
     <PostMenu
       postId={post.id}
       isOwner={isOwner}
-      canEdit={isOwner && !post.is_share && !post.shared_article}
+      canEdit={isOwner && !post.is_share && !post.shared_article && !post.shared_auction}
       authorId={post.author.id}
       authorName={post.author.display_name ?? post.author.username}
     />

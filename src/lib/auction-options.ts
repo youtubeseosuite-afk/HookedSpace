@@ -1,5 +1,5 @@
 // src/lib/auction-options.ts
-// NY FIL. GrejAuktionen: kategorier, stand og varighed. Kan bruges både i browseren og på serveren.
+// OPDATERET (billed-URL og kr.). GrejAuktionen: kategorier, stand, varighed, billed-URL og prisformat. Kan bruges både i browseren og på serveren.
 
 export const AUCTION_CATEGORIES = [
   { key: "stang", label: "Stænger" },
@@ -29,4 +29,13 @@ export function categoryLabel(key: string) {
 }
 export function conditionLabel(key: string) {
   return AUCTION_CONDITIONS.find((c) => c.key === key)?.label ?? key;
+}
+
+export function auctionImageUrl(path: string) {
+  return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/auction-images/${path}`;
+}
+
+// 1250 → "1.250 kr."
+export function kr(n: number | null | undefined) {
+  return `${(n ?? 0).toLocaleString("da-DK")} kr.`;
 }
