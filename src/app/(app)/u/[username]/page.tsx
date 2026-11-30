@@ -1,5 +1,5 @@
 // src/app/(app)/u/[username]/page.tsx
-// OPDATERET (fanen Auktioner med GrejAuktionen og bedømmelser). Profilside: navn, by, erfaring, bio, tællere, følg-knap,
+// OPDATERET (fanen Gemt med gemte artikler fra Fiskeskolen, kun på din egen profil). Profilside: navn, by, erfaring, bio, tællere, følg-knap,
 // fanen Opslag (badges, fiskepas, trofævæg, opslag) og fanen Billeder (galleri med alle brugerens billeder).
 
 import type { Metadata } from "next";
@@ -8,6 +8,7 @@ import { notFound } from "next/navigation";
 import { MapPin, Trophy, Fish, Settings } from "lucide-react";
 import { getCurrentProfile, requireProfile } from "@/lib/auth";
 import GuestJoinButton from "@/components/guest-join-button";
+import ProfileSavedArticles from "@/components/profile-saved-articles";
 import { createClient } from "@/lib/supabase/server";
 import { getPosts, type FeedPost } from "@/lib/posts";
 import PostCard from "@/components/post-card";
@@ -87,8 +88,9 @@ export default async function ProfilePage({
   const { username } = await params;
   const { foer, fane } = await searchParams;
   const before = foer && !Number.isNaN(Date.parse(foer)) ? foer : undefined;
-  const tab: "opslag" | "billeder" | "auktioner" = fane === "billeder" ? "billeder" : fane === "auktioner" ? "auktioner" : "opslag";
-  const showExtras = tab === "opslag" && !before;
+  let tab: "opslag" | "billeder" | "auktioner" | "gemt" =
+    fane === "billeder" ? "billeder" : fane === "auktioner" ? "auktioner" : fane === "gemt" ? "gemt" : "opslag";
+  let showExtras = tab === "opslag" && !before;
 
   const supabase = await createClient();
   const { data: user } = await supabase
@@ -100,6 +102,11 @@ export default async function ProfilePage({
   if (!user) notFound();
 
   const isMe = user.id === meId;
+  // Gemte artikler er private
+  if (tab === "gemt" && !isMe) {
+    tab = "opslag";
+    showExtras = !before;
+  }
   const name = user.display_name ?? user.username;
 
   const [
@@ -287,6 +294,7 @@ export default async function ProfilePage({
             { key: "opslag", label: "Opslag", href: `/u/${user.username}` },
             { key: "billeder", label: "Billeder", href: `/u/${user.username}?fane=billeder`, count: imageCount },
             { key: "auktioner", label: "Auktioner", href: `/u/${user.username}?fane=auktioner`, count: auctionCount ?? 0 },
+            ...(isMe ? ([{ key: "gemt", label: "Gemt", href: `/u/${user.username}?fane=gemt` }] as const) : []),
           ] as const
         ).map((t) => (
           <Link
@@ -308,6 +316,8 @@ export default async function ProfilePage({
           </Link>
         ))}
       </nav>
+
+      {tab === "gemt" && <ProfileSavedArticles userId={user.id} />}
 
       {tab === "auktioner" && <ProfileAuctions userId={user.id} name={name} isMe={isMe} />}
 

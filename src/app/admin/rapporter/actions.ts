@@ -1,5 +1,5 @@
 // src/app/admin/rapporter/actions.ts
-// OPDATERET (slet rapporteret auktion). Server actions til rapporter: afvis, markér som løst, og slet det rapporterede indhold
+// OPDATERET (slet rapporteret kommentar på en artikel). Server actions til rapporter: afvis, markér som løst, og slet det rapporterede indhold
 // (opslag med billeder, kommentar eller gruppe). Sletning lukker alle åbne rapporter om samme indhold.
 
 "use server";
@@ -70,6 +70,9 @@ export async function deleteReportedContent(_prev: ReportActionState, formData: 
   } else if (target_type === "comment") {
     const { error } = await db.from("post_comments").delete().eq("id", target_id);
     if (error) return { error: "Kommentaren kunne ikke slettes." };
+  } else if (target_type === "article_comment") {
+    const { error } = await db.from("article_comments").delete().eq("id", target_id);
+    if (error) return { error: "Kommentaren kunne ikke slettes." };
   } else if (target_type === "auction") {
     const err = await removeAuction(target_id);
     if (err) return { error: err };
@@ -82,7 +85,7 @@ export async function deleteReportedContent(_prev: ReportActionState, formData: 
   }
 
   const label =
-    target_type === "post" ? "Opslaget" : target_type === "comment" ? "Kommentaren" : target_type === "auction" ? "Auktionen" : "Gruppen";
+    target_type === "post" ? "Opslaget" : target_type === "comment" || target_type === "article_comment" ? "Kommentaren" : target_type === "auction" ? "Auktionen" : "Gruppen";
   await db
     .from("reports")
     .update({

@@ -1,5 +1,5 @@
 // src/app/admin/format.ts
-// OPDATERET (rapporter om auktioner). Fælles tekster og datoformat til admin-siderne.
+// OPDATERET (rapporter om kommentarer på artikler). Fælles tekster og datoformat til admin-siderne.
 
 export const REPORT_REASON_LABEL: Record<string, string> = {
   spam: "Spam",
@@ -16,6 +16,7 @@ export const REPORT_TARGET_LABEL: Record<string, string> = {
   user: "profil",
   group: "gruppe",
   auction: "auktion",
+  article_comment: "kommentar på artikel",
 };
 
 export const REPORT_STATUS_LABEL: Record<string, string> = {
