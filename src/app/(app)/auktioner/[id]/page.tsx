@@ -1,5 +1,5 @@
 // src/app/(app)/auktioner/[id]/page.tsx
-// OPDATERET (rapportér auktion). Én auktion på GrejAuktionen: billeder, beskrivelse, pris der opdateres live, budhistorik
+// OPDATERET (del auktionen i feedet, på Facebook, i Messenger og som link). Én auktion på GrejAuktionen: billeder, beskrivelse, pris der opdateres live, budhistorik
 // (navne skjult) og sælgeren med Flex og bedømmelser. Kan ses af alle, også gæster.
 
 import type { Metadata } from "next";
@@ -17,6 +17,7 @@ import BidPanel from "./bid-panel";
 import DealChat from "./deal-chat";
 import RateDeal from "./rate-deal";
 import ReportButton from "@/components/report-button";
+import ShareMenu from "@/components/share-menu";
 
 type Params = { id: string };
 
@@ -202,6 +203,14 @@ export default async function AuctionPage({ params }: { params: Promise<Params> 
             <CalendarClock className="h-3.5 w-3.5" aria-hidden />
             Slutter {dkDateTime(a.ends_at)} · Mindste overbud {kr(a.min_increment)}
           </p>
+
+          <ShareMenu
+            path={`/auktioner/${a.id}`}
+            title={a.title}
+            viewerId={userId}
+            feed={a.status === "active" && !ended ? { column: "shared_auction_id", id: a.id } : null}
+            placeholder={isSeller ? "Fortæl om grejet (valgfrit)" : "Skriv hvem den passer til (valgfrit)"}
+          />
 
           {isSeller && (
             <div className="space-y-2 rounded-lg bg-lure-400/20 px-3 py-2 text-sm text-deep-900">

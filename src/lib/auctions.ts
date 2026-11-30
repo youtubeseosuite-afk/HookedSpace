@@ -1,5 +1,5 @@
 // src/lib/auctions.ts
-// OPDATERET (kategorier og stand flyttet til auction-options.ts). GrejAuktionen: typer, billed-URL'er og hentning af auktioner.
+// OPDATERET (billed-URL og kr. flyttet til auction-options.ts, så de også kan bruges i browseren). GrejAuktionen: typer, billed-URL'er og hentning af auktioner.
 // Row Level Security i databasen bestemmer, hvad man må se (alle kan se auktioner, også gæster).
 
 import { createClient } from "@/lib/supabase/server";
@@ -10,16 +10,10 @@ export {
   AUCTION_DURATIONS,
   categoryLabel,
   conditionLabel,
+  auctionImageUrl,
+  kr,
 } from "@/lib/auction-options";
-
-export function auctionImageUrl(path: string) {
-  return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/auction-images/${path}`;
-}
-
-// 1250 → "1.250 kr."
-export function kr(n: number | null | undefined) {
-  return `${(n ?? 0).toLocaleString("da-DK")} kr.`;
-}
+import { auctionImageUrl } from "@/lib/auction-options";
 
 export type AuctionStatus = "active" | "sold" | "unsold";
 

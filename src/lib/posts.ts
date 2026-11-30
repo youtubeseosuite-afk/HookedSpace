@@ -1,5 +1,5 @@
 // src/lib/posts.ts
-// OPDATERET (opslag kan indeholde en delt artikel fra Fiskeskolen). Henter opslag (nyeste først, 10 ad gangen) og bygger billed-URL'er.
+// OPDATERET (opslag kan indeholde en delt auktion fra GrejAuktionen). Henter opslag (nyeste først, 10 ad gangen) og bygger billed-URL'er.
 // Row Level Security i databasen bestemmer, hvilke opslag brugeren må se.
 
 import { cache } from "react";
@@ -41,6 +41,19 @@ export type FeedPost = {
     cover_path: string | null;
     reading_minutes: number;
   } | null;
+  // Delt auktion fra GrejAuktionen (null hvis ingen, eller hvis den er slettet)
+  shared_auction: {
+    id: string;
+    title: string;
+    status: "active" | "sold" | "unsold";
+    start_price: number;
+    current_price: number | null;
+    final_price: number | null;
+    buy_now_price: number | null;
+    bid_count: number;
+    ends_at: string;
+    auction_images: { storage_path: string; position: number }[] | null;
+  } | null;
   // Gruppen opslaget er skrevet i (null = almindeligt opslag)
   group: { slug: string; name: string; privacy: "public" | "private" } | null;
   // Hvorfor opslaget vises i det anbefalede feed (friend, following, group, local, region, tagged)
@@ -59,7 +72,11 @@ const POST_SELECT = `
   post_reactions ( count ),
   post_comments ( count ),
   group:groups!posts_group_id_fkey ( slug, name, privacy ),
-  shared_article:articles!posts_shared_article_id_fkey ( id, slug, category, title, teaser, cover_path, reading_minutes )
+  shared_article:articles!posts_shared_article_id_fkey ( id, slug, category, title, teaser, cover_path, reading_minutes ),
+  shared_auction:auctions!posts_shared_auction_id_fkey (
+    id, title, status, start_price, current_price, final_price, buy_now_price, bid_count, ends_at,
+    auction_images ( storage_path, position )
+  )
 `;
 
 export function postImageUrl(path: string) {
