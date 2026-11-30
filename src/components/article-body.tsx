@@ -1,0 +1,152 @@
+// src/components/article-body.tsx
+// NY FIL. Viser en Fiskeskole-artikel skrevet i Markdown: overskrifter med ankre (til indholdsfortegnelsen),
+// billeder, tabeller, faktabokse ("> [!fakta]"), tip-bokse ("> [!tip]") og YouTube-videoer (et link alene på en linje).
+// Bruges både i admin-editorens forhåndsvisning og på artikelsiden.
+
+import ReactMarkdown, { type Components } from "react-markdown";
+import remarkGfm from "remark-gfm";
+import { Info, Lightbulb, AlertTriangle } from "lucide-react";
+import { headingId, youtubeId } from "@/lib/article-options";
+
+function textOf(node: React.ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(textOf).join("");
+  if (node && typeof node === "object" && "props" in node) {
+    return textOf((node as { props: { children?: React.ReactNode } }).props.children);
+  }
+  return "";
+}
+
+// Finder "> [!fakta]" osv., fjerner markeringen fra teksten og husker boksens type
+type HastNode = { type: string; tagName?: string; value?: string; properties?: Record<string, unknown>; children?: HastNode[] };
+function rehypeBoxes() {
+  const visit = (node: HastNode) => {
+    if (node.type === "element" && node.tagName === "blockquote") {
+      const firstP = node.children?.find((c) => c.type === "element" && c.tagName === "p");
+      const firstText = firstP?.children?.[0];
+      if (firstText?.type === "text" && firstText.value) {
+        const m = /^\s*\[!(fakta|tip|advarsel)\]\s*/i.exec(firstText.value);
+        if (m) {
+          node.properties = { ...(node.properties ?? {}), dataBox: m[1].toLowerCase() };
+          firstText.value = firstText.value.slice(m[0].length);
+          // Var markeringen alene i afsnittet, fjernes det tomme afsnit
+          if (firstP && !firstText.value && (firstP.children?.length ?? 0) <= 1) {
+            node.children = node.children?.filter((c) => c !== firstP);
+          } else if (firstP && !firstText.value && firstP.children?.[1]?.type === "element" && firstP.children[1].tagName === "br") {
+            firstP.children = firstP.children.slice(2);
+          }
+        }
+      }
+    }
+    node.children?.forEach(visit);
+  };
+  return (tree: HastNode) => visit(tree);
+}
+
+const BOXES = {
+  fakta: { label: "Fakta", icon: Info, cls: "bg-deep-900 text-mist-50", title: "text-lure-400" },
+  tip: { label: "Tip", icon: Lightbulb, cls: "bg-reed-300/30 text-deep-950", title: "text-deep-900" },
+  advarsel: { label: "Vigtigt", icon: AlertTriangle, cls: "bg-red-50 text-deep-950", title: "text-red-700" },
+} as const;
+
+export default function ArticleBody({ markdown }: { markdown: string }) {
+  const seen = new Map<string, number>();
+  const idFor = (children: React.ReactNode) => {
+    let id = headingId(textOf(children).replace(/[*_`]/g, ""));
+    const n = seen.get(id) ?? 0;
+    seen.set(id, n + 1);
+    if (n > 0) id = `${id}-${n}`;
+    return id;
+  };
+
+  const components: Components = {
+    h2: ({ children }) => (
+      <h2 id={idFor(children)} className="mt-8 scroll-mt-24 text-2xl font-bold text-deep-950">
+        {children}
+      </h2>
+    ),
+    h3: ({ children }) => <h3 className="mt-6 text-lg font-semibold text-deep-950">{children}</h3>,
+    h4: ({ children }) => <h4 className="mt-4 font-semibold text-deep-950">{children}</h4>,
+    p: ({ children, node }) => {
+      // Et YouTube-link alene i et afsnit bliver til en video
+      const only = node?.children?.length === 1 ? node.children[0] : null;
+      if (only && only.type === "element" && only.tagName === "a") {
+        const href = String(only.properties?.href ?? "");
+        const id = youtubeId(href);
+        if (id) {
+          return (
+            <span className="my-5 block aspect-video overflow-hidden rounded-xl bg-deep-950">
+              <iframe
+                src={`https://www.youtube-nocookie.com/embed/${id}`}
+                title="YouTube-video"
+                loading="lazy"
+                allow="accelerometer; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                className="h-full w-full"
+              />
+            </span>
+          );
+        }
+      }
+      return <p className="my-4 leading-relaxed">{children}</p>;
+    },
+    a: ({ href, children }) => {
+      const external = href?.startsWith("http") && !href.includes("fiskoman.dk");
+      return (
+        <a
+          href={href}
+          className="font-medium text-deep-700 underline decoration-lure-400 decoration-2 underline-offset-2 hover:text-deep-950"
+          {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+        >
+          {children}
+        </a>
+      );
+    },
+    ul: ({ children }) => <ul className="my-4 list-disc space-y-1.5 pl-6 marker:text-reed-500">{children}</ul>,
+    ol: ({ children }) => <ol className="my-4 list-decimal space-y-1.5 pl-6 marker:font-semibold marker:text-deep-700">{children}</ol>,
+    li: ({ children }) => <li className="leading-relaxed">{children}</li>,
+    strong: ({ children }) => <strong className="font-semibold text-deep-950">{children}</strong>,
+    hr: () => <hr className="my-8 border-mist-100" />,
+    img: ({ src, alt }) => (
+      <span className="my-5 block">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={typeof src === "string" ? src : ""} alt={alt ?? ""} loading="lazy" className="w-full rounded-xl" />
+        {alt && <span className="mt-1.5 block text-center text-sm text-deep-700">{alt}</span>}
+      </span>
+    ),
+    table: ({ children }) => (
+      <div className="my-5 overflow-x-auto rounded-xl ring-1 ring-mist-100">
+        <table className="w-full text-left text-sm">{children}</table>
+      </div>
+    ),
+    thead: ({ children }) => <thead className="bg-mist-50 text-deep-900">{children}</thead>,
+    th: ({ children }) => <th className="px-3 py-2 font-semibold">{children}</th>,
+    td: ({ children }) => <td className="border-t border-mist-100 px-3 py-2">{children}</td>,
+    code: ({ children }) => <code className="rounded bg-mist-100 px-1.5 py-0.5 text-[0.9em]">{children}</code>,
+    blockquote: ({ children, node }) => {
+      // "> [!fakta]", "> [!tip]" eller "> [!advarsel]" i første linje giver en farvet boks
+      const kind = node?.properties?.dataBox as keyof typeof BOXES | undefined;
+      if (kind && BOXES[kind]) {
+        const box = BOXES[kind];
+        const Icon = box.icon;
+        return (
+          <aside className={`my-5 rounded-xl p-4 ${box.cls}`}>
+            <p className={`mb-1 flex items-center gap-2 text-sm font-bold uppercase tracking-wide ${box.title}`}>
+              <Icon className="h-4 w-4" aria-hidden /> {box.label}
+            </p>
+            <div className="text-[15px] [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_p]:my-2">{children}</div>
+          </aside>
+        );
+      }
+      return <blockquote className="my-5 border-l-4 border-lure-400 pl-4 italic text-deep-800">{children}</blockquote>;
+    },
+  };
+
+  return (
+    <div className="text-[17px] text-deep-900">
+      <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeBoxes]} components={components}>
+        {markdown}
+      </ReactMarkdown>
+    </div>
+  );
+}

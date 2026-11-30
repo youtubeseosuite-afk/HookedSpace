@@ -1,5 +1,5 @@
 {
-  "//": "package.json — OPDATERET (Next.js 16.4.6 med sikkerhedsrettelse). Afhængigheder og scripts til HookedSpace (Next.js 16, React 19, Tailwind v4, Supabase).",
+  "//": "package.json — OPDATERET (react-markdown og remark-gfm til Fiskeskolens artikler). Afhængigheder og scripts til HookedSpace (Next.js 16, React 19, Tailwind v4, Supabase).",
   "name": "hookedspace",
   "version": "0.1.0",
   "private": true,
@@ -13,8 +13,10 @@
     "@supabase/supabase-js": "^2.118.0",
     "lucide-react": "^1.57.0",
     "next": "16.4.6",
+    "react-markdown": "10.1.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "remark-gfm": "4.0.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.3",
