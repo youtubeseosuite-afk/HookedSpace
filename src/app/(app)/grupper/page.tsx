@@ -1,11 +1,12 @@
 // src/app/(app)/grupper/page.tsx
-// NY FIL. Gruppeoversigt: dine grupper (med antal ventende anmodninger, hvis du er admin),
+// OPDATERET (gæster kan se og søge i grupperne; Opret gruppe åbner opret-profil-boksen). Gruppeoversigt: dine grupper (med antal ventende anmodninger, hvis du er admin),
 // dine afventende anmodninger, og søgning efter andre grupper.
 
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Plus, Search, Users, Lock, Globe, MapPin, Shield } from "lucide-react";
-import { requireProfile } from "@/lib/auth";
+import { getOptionalProfile } from "@/lib/auth";
+import GuestJoinButton from "@/components/guest-join-button";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -62,15 +63,17 @@ function GroupRow({ group, extra }: { group: Group; extra?: React.ReactNode }) {
 }
 
 export default async function GrupperPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  const me = await requireProfile();
+  const me = await getOptionalProfile();
   const { q } = await searchParams;
   const term = (q ?? "").replace(/[,()*%\\]/g, " ").trim().slice(0, 50);
   const supabase = await createClient();
 
-  const { data: membershipData } = await supabase
-    .from("group_members")
-    .select("role, status, group:groups ( id, slug, name, description, city, privacy, member_count )")
-    .eq("user_id", me.id);
+  const { data: membershipData } = me
+    ? await supabase
+        .from("group_members")
+        .select("role, status, group:groups ( id, slug, name, description, city, privacy, member_count )")
+        .eq("user_id", me.id)
+    : { data: [] };
 
   const memberships = ((membershipData ?? []) as unknown as Membership[]).filter((m) => m.group);
   const active = memberships.filter((m) => m.status === "active");
@@ -103,16 +106,21 @@ export default async function GrupperPage({ searchParams }: { searchParams: Prom
     <main className="mx-auto max-w-2xl space-y-6 px-4 py-6 sm:py-8">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-deep-900">Grupper</h1>
-        <Link
-          href="/grupper/ny"
-          className="flex items-center gap-2 rounded-lg bg-deep-900 px-4 py-2 text-sm font-semibold text-mist-50 hover:bg-deep-800"
-        >
-          <Plus className="h-4 w-4" aria-hidden />
-          Opret gruppe
-        </Link>
+        {me ? (
+          <Link
+            href="/grupper/ny"
+            className="flex items-center gap-2 rounded-lg bg-deep-900 px-4 py-2 text-sm font-semibold text-mist-50 hover:bg-deep-800"
+          >
+            <Plus className="h-4 w-4" aria-hidden />
+            Opret gruppe
+          </Link>
+        ) : (
+          <GuestJoinButton label="Opret gruppe" reason="Opret en gratis profil for at lave din egen gruppe." />
+        )}
       </div>
 
       {/* Mine grupper */}
+      {me && (
       <section>
         <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-deep-700">Mine grupper</h2>
         {active.length === 0 ? (
@@ -148,6 +156,7 @@ export default async function GrupperPage({ searchParams }: { searchParams: Prom
           </ul>
         )}
       </section>
+      )}
 
       {/* Afventer godkendelse */}
       {pending.length > 0 && (

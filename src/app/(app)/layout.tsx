@@ -1,17 +1,22 @@
 // src/app/(app)/layout.tsx
-// OPDATERET (højre sidebar med de 5 nyeste auktioner på tablet og desktop).
+// OPDATERET (gæster får samme menu som brugere, i gæstetilstand).
 // Fælles layout for siderne bag login. Loggede brugere med færdig profil får app-rammen (sidebar/topbar).
 
 import { getCurrentProfile, requireProfile } from "@/lib/auth";
 import AppShell from "@/components/app-shell";
-import GuestShell from "@/components/guest-shell";
 import AuctionRail from "@/components/auction-rail";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { userId } = await getCurrentProfile();
 
   // Gæst: kun feed, profiler og grupper er åbne (resten sender proxy og siderne selv til login)
-  if (!userId) return <GuestShell rightRail={<AuctionRail loggedIn={false} />}>{children}</GuestShell>;
+  // Gæst: samme menu, men punkter der kræver profil åbner opret-profil-boksen
+  if (!userId)
+    return (
+      <AppShell username={null} displayName="Gæst" avatarUrl={null} rightRail={<AuctionRail loggedIn={false} />}>
+        {children}
+      </AppShell>
+    );
 
   const profile = await requireProfile();
   return (

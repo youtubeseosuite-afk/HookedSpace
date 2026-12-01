@@ -1,17 +1,43 @@
 // src/components/app-shell.tsx
-// OPDATERET (menupunktet Fiskeskolen). App-rammen: smal sidebar på tablet/desktop (ikoner, tekst ved hover) og topbar med burger-menu på mobil.
+// OPDATERET (gæster får samme menu; punkter der kræver profil åbner opret-profil-boksen). App-rammen: smal sidebar på tablet/desktop (ikoner, tekst ved hover) og topbar med burger-menu på mobil.
 
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, PlusCircle, Search, User, Users, Settings, LogOut, Menu, X, Bell, HelpCircle, Gavel, GraduationCap, type LucideIcon } from "lucide-react";
+import {
+  Home,
+  PlusCircle,
+  Search,
+  User,
+  Users,
+  Settings,
+  LogOut,
+  Menu,
+  X,
+  Bell,
+  HelpCircle,
+  Gavel,
+  GraduationCap,
+  LogIn,
+  UserPlus,
+  type LucideIcon,
+} from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { LogoBadge } from "@/components/logo";
 import RightRail from "@/components/right-rail";
+import { JoinPromptHost, openJoinPrompt } from "@/components/join-prompt";
+import { GuestCtaBar } from "@/components/guest-shell";
 
-type NavItem = { href: string; label: string; icon: LucideIcon; badge?: number };
+// join = kræver profil: gæster får opret-profil-boksen i stedet
+type NavItem = {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  badge?: number;
+  join?: string;
+};
 
 const NOTIFICATIONS_PATH = "/notifikationer";
 
@@ -45,29 +71,28 @@ export default function AppShell({
   rightRail,
   children,
 }: {
-  username: string;
+  username: string | null; // null = gæst
   displayName: string;
   avatarUrl: string | null;
   rightRail?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const guest = !username;
   const [menuOpen, setMenuOpen] = useState(false);
   const [unread, setUnread] = useState(0);
 
   // Henter antal ulæste notifikationer (RLS giver kun dine egne)
   const refreshUnread = useCallback(async () => {
+    if (guest) return;
     try {
       const supabase = createClient();
-      const { count, error } = await supabase
-        .from("notifications")
-        .select("id", { count: "exact", head: true })
-        .is("read_at", null);
+      const { count, error } = await supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null);
       if (!error) setUnread(count ?? 0);
     } catch {
       // Ingen forbindelse lige nu – behold det sidste tal
     }
-  }, []);
+  }, [guest]);
 
   // Ved sideskift, hvert minut og når fanen bliver aktiv igen
   useEffect(() => {
@@ -85,18 +110,37 @@ export default function AppShell({
     };
   }, [pathname, refreshUnread]);
 
-  const nav: NavItem[] = [
-    { href: "/feed", label: "Feed", icon: Home },
-    { href: "/post/ny", label: "Ny Post", icon: PlusCircle },
-    { href: NOTIFICATIONS_PATH, label: "Notifikationer", icon: Bell, badge: unread },
-    { href: "/grupper", label: "Grupper", icon: Users },
-    { href: "/auktioner", label: "GrejAuktionen", icon: Gavel },
-    { href: "/fiskeskole", label: "Fiskeskolen", icon: GraduationCap },
-    { href: "/opdag", label: "Find fiskere", icon: Search },
-    { href: `/u/${username}`, label: "Min profil", icon: User },
-    { href: "/indstillinger", label: "Indstillinger", icon: Settings },
-    { href: "/faq", label: "FAQ", icon: HelpCircle },
-  ];
+  const nav: NavItem[] = guest
+    ? [
+        { href: "/feed", label: "Feed", icon: Home },
+        {
+          href: "/post/ny",
+          label: "Ny Post",
+          icon: PlusCircle,
+          join: "Opret en gratis profil for at dele dine fangster.",
+        },
+        { href: "/grupper", label: "Grupper", icon: Users },
+        { href: "/auktioner", label: "GrejAuktionen", icon: Gavel },
+        { href: "/fiskeskole", label: "Fiskeskolen", icon: GraduationCap },
+        { href: "/faq", label: "FAQ", icon: HelpCircle },
+      ]
+    : [
+        { href: "/feed", label: "Feed", icon: Home },
+        { href: "/post/ny", label: "Ny Post", icon: PlusCircle },
+        {
+          href: NOTIFICATIONS_PATH,
+          label: "Notifikationer",
+          icon: Bell,
+          badge: unread,
+        },
+        { href: "/grupper", label: "Grupper", icon: Users },
+        { href: "/auktioner", label: "GrejAuktionen", icon: Gavel },
+        { href: "/fiskeskole", label: "Fiskeskolen", icon: GraduationCap },
+        { href: "/opdag", label: "Find fiskere", icon: Search },
+        { href: `/u/${username}`, label: "Min profil", icon: User },
+        { href: "/indstillinger", label: "Indstillinger", icon: Settings },
+        { href: "/faq", label: "FAQ", icon: HelpCircle },
+      ];
 
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(href + "/") || (href === "/grupper" && pathname.startsWith("/g/"));
@@ -116,14 +160,23 @@ export default function AppShell({
             FiskoMan
           </Link>
           <div className="flex items-center gap-1">
-            <Link
-              href={NOTIFICATIONS_PATH}
-              aria-label={unread > 0 ? `Notifikationer, ${unread} ulæste` : "Notifikationer"}
-              className="relative flex h-10 w-10 items-center justify-center rounded-lg hover:bg-deep-800"
-            >
-              <Bell className="h-6 w-6" />
-              <Badge count={unread} className="absolute -right-0.5 -top-0.5" />
-            </Link>
+            {guest ? (
+              <Link
+                href="/login?opret=1"
+                className="mr-1 rounded-lg bg-lure-400 px-3 py-1.5 text-sm font-bold text-deep-950 hover:bg-lure-500"
+              >
+                Opret profil
+              </Link>
+            ) : (
+              <Link
+                href={NOTIFICATIONS_PATH}
+                aria-label={unread > 0 ? `Notifikationer, ${unread} ulæste` : "Notifikationer"}
+                className="relative flex h-10 w-10 items-center justify-center rounded-lg hover:bg-deep-800"
+              >
+                <Bell className="h-6 w-6" />
+                <Badge count={unread} className="absolute -right-0.5 -top-0.5" />
+              </Link>
+            )}
             <button
               type="button"
               onClick={() => setMenuOpen((o) => !o)}
@@ -139,10 +192,19 @@ export default function AppShell({
 
         {menuOpen && (
           <nav id="mobile-menu" className="border-t border-deep-800 px-2 pb-3 pt-2">
-            {nav.map(({ href, label, icon: Icon, badge }) => (
+            {nav.map(({ href, label, icon: Icon, badge, join }) => (
               <Link
                 key={href}
                 href={href}
+                onClick={
+                  join
+                    ? (e) => {
+                        e.preventDefault();
+                        setMenuOpen(false);
+                        openJoinPrompt(join);
+                      }
+                    : undefined
+                }
                 className={`flex items-center gap-3 rounded-lg px-3 py-3 text-base ${
                   isActive(href) ? "bg-deep-800 text-lure-400" : "text-mist-100 hover:bg-deep-800"
                 }`}
@@ -152,37 +214,50 @@ export default function AppShell({
                 <Badge count={badge ?? 0} className="ml-auto" />
               </Link>
             ))}
-            <form action="/auth/signout" method="post">
-              <button
-                type="submit"
-                className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-base text-mist-100 hover:bg-deep-800"
-              >
-                <LogOut className="h-5 w-5" aria-hidden />
-                Log ud
-              </button>
-            </form>
+            {guest ? (
+              <Link href="/login" className="flex items-center gap-3 rounded-lg px-3 py-3 text-base text-mist-100 hover:bg-deep-800">
+                <LogIn className="h-5 w-5" aria-hidden />
+                Log ind
+              </Link>
+            ) : (
+              <form action="/auth/signout" method="post">
+                <button
+                  type="submit"
+                  className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-base text-mist-100 hover:bg-deep-800"
+                >
+                  <LogOut className="h-5 w-5" aria-hidden />
+                  Log ud
+                </button>
+              </form>
+            )}
           </nav>
         )}
       </header>
 
       {/* ---------- Tablet/desktop: sidebar ---------- */}
       <aside
-        className="group fixed inset-y-0 left-0 z-40 hidden w-16 flex-col overflow-hidden bg-deep-900 text-mist-50 transition-[width] duration-200 ease-out hover:w-56 hover:shadow-2xl md:flex"
+        className="group fixed inset-y-0 left-0 z-50 hidden w-16 flex-col overflow-hidden bg-deep-900 text-mist-50 transition-[width] duration-200 ease-out hover:w-56 hover:shadow-2xl md:flex"
         aria-label="Hovedmenu"
       >
         <Link href="/feed" className="flex h-16 items-center px-4">
           <LogoBadge size="sm" className="group-hover:hidden" />
-          <span className="sr-only whitespace-nowrap text-lg font-bold group-hover:not-sr-only">
-            FiskoMan
-          </span>
+          <span className="sr-only whitespace-nowrap text-lg font-bold group-hover:not-sr-only">FiskoMan</span>
         </Link>
 
         <nav className="flex flex-1 flex-col gap-1 px-2 py-2">
-          {nav.map(({ href, label, icon: Icon, badge }) => (
+          {nav.map(({ href, label, icon: Icon, badge, join }) => (
             <Link
               key={href}
               href={href}
               title={label}
+              onClick={
+                join
+                  ? (e) => {
+                      e.preventDefault();
+                      openJoinPrompt(join);
+                    }
+                  : undefined
+              }
               className={`flex h-11 items-center rounded-lg px-3 ${
                 isActive(href) ? "bg-deep-800 text-lure-400" : "text-mist-100 hover:bg-deep-800"
               }`}
@@ -191,42 +266,60 @@ export default function AppShell({
                 <Icon className="h-6 w-6 shrink-0" aria-hidden />
                 <Badge count={badge ?? 0} className="absolute -right-2.5 -top-2" />
               </span>
-              <span className="sr-only whitespace-nowrap text-sm font-medium group-hover:not-sr-only">
-                {label}
-              </span>
+              <span className="sr-only whitespace-nowrap text-sm font-medium group-hover:not-sr-only">{label}</span>
               <Badge count={badge ?? 0} className="ml-auto hidden group-hover:flex" />
             </Link>
           ))}
         </nav>
 
-        <div className="border-t border-deep-800 px-2 py-3">
-          <div className="flex h-11 items-center px-2">
-            <span className="group-hover:hidden">
-              <Avatar name={displayName} url={avatarUrl} />
-            </span>
-            <span className="sr-only truncate text-sm group-hover:not-sr-only">
-              {displayName}
-            </span>
-          </div>
-          <form action="/auth/signout" method="post">
-            <button
-              type="submit"
-              title="Log ud"
-              className="flex h-11 w-full items-center rounded-lg px-3 text-mist-100 hover:bg-deep-800"
+        {guest ? (
+          <div className="space-y-1 border-t border-deep-800 px-2 py-3">
+            <Link
+              href="/login?opret=1"
+              title="Opret profil"
+              className="flex h-11 items-center rounded-lg bg-lure-400 px-3 text-deep-950 hover:bg-lure-500"
             >
-              <LogOut className="h-6 w-6 shrink-0 group-hover:hidden" aria-hidden />
-              <span className="sr-only whitespace-nowrap text-sm font-medium group-hover:not-sr-only">
-                Log ud
+              <UserPlus className="h-6 w-6 shrink-0 group-hover:hidden" aria-hidden />
+              <span className="sr-only whitespace-nowrap text-sm font-bold group-hover:not-sr-only">Opret profil</span>
+            </Link>
+            <Link href="/login" title="Log ind" className="flex h-11 items-center rounded-lg px-3 text-mist-100 hover:bg-deep-800">
+              <LogIn className="h-6 w-6 shrink-0 group-hover:hidden" aria-hidden />
+              <span className="sr-only whitespace-nowrap text-sm font-medium group-hover:not-sr-only">Log ind</span>
+            </Link>
+          </div>
+        ) : (
+          <div className="border-t border-deep-800 px-2 py-3">
+            <div className="flex h-11 items-center px-2">
+              <span className="group-hover:hidden">
+                <Avatar name={displayName} url={avatarUrl} />
               </span>
-            </button>
-          </form>
-        </div>
+              <span className="sr-only truncate text-sm group-hover:not-sr-only">{displayName}</span>
+            </div>
+            <form action="/auth/signout" method="post">
+              <button
+                type="submit"
+                title="Log ud"
+                className="flex h-11 w-full items-center rounded-lg px-3 text-mist-100 hover:bg-deep-800"
+              >
+                <LogOut className="h-6 w-6 shrink-0 group-hover:hidden" aria-hidden />
+                <span className="sr-only whitespace-nowrap text-sm font-medium group-hover:not-sr-only">Log ud</span>
+              </button>
+            </form>
+          </div>
+        )}
       </aside>
 
       {/* ---------- Indhold ---------- */}
-      <div className="md:pl-16">
+      <div className={`md:pl-16 ${guest ? "pb-24" : ""}`}>
         <RightRail rail={rightRail}>{children}</RightRail>
       </div>
+
+      {guest && (
+        <>
+          <GuestCtaBar withSidebar />
+          <JoinPromptHost />
+        </>
+      )}
     </div>
   );
 }
