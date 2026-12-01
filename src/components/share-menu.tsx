@@ -1,5 +1,5 @@
 // src/components/share-menu.tsx
-// OPDATERET (del i en Facebook-gruppe: kopierer en færdig tekst med link og åbner dine grupper).
+// OPDATERET (Facebook-gruppe åbner Facebooks eget del-vindue, hvor man vælger gruppen. Ingen copy-paste).
 // "Del"-knap med valgene: del i dit feed (med egen tekst og synlighed), Facebook, Facebook-gruppe, Messenger (mobil), kopiér link
 // og telefonens del-menu. Bruges på auktioner. Gæster kan dele links, men skal have en profil for at dele i feedet.
 
@@ -7,7 +7,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Share2, Repeat2, Link2, Check, Loader2, MessageCircle, Smartphone, X, Users, ExternalLink } from "lucide-react";
+import { Share2, Repeat2, Link2, Check, Loader2, MessageCircle, Smartphone, X, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { openJoinPrompt } from "@/components/join-prompt";
 
@@ -27,7 +27,6 @@ export default function ShareMenu({
   viewerId,
   feed,
   placeholder = "Skriv noget (valgfrit)",
-  groupText,
 }: {
   path: string;
   title: string;
@@ -35,8 +34,6 @@ export default function ShareMenu({
   // Hvad der deles i feedet. null = kun links (fx en afsluttet auktion).
   feed: { column: "shared_auction_id" | "shared_article_id"; id: string } | null;
   placeholder?: string;
-  // Færdig tekst til et opslag i en Facebook-gruppe (linket sættes på til sidst)
-  groupText?: string;
 }) {
   const router = useRouter();
   const [menu, setMenu] = useState(false);
@@ -45,7 +42,7 @@ export default function ShareMenu({
   const [visibility, setVisibility] = useState<Visibility>("public");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
-  const [group, setGroup] = useState<{ text: string; copied: boolean } | null>(null);
+  const [groupTip, setGroupTip] = useState<"mobile" | "desktop" | null>(null);
 
   const url = () => `${window.location.origin}${path}`;
 
@@ -90,18 +87,22 @@ export default function ShareMenu({
     }
   }
 
-  // Facebook lader ikke andre sider dele direkte i grupper. Vi kopierer en færdig tekst, og man indsætter den i gruppen.
+  // Facebook lader ikke andre sider poste direkte i grupper (lukket i 2024). I stedet åbnes Facebooks eget del-vindue,
+  // hvor man vælger gruppen. Linket får billede og titel automatisk.
   async function shareToGroup() {
-    const full = `${groupText ?? title}\n\n${url()}`;
-    let copied = false;
-    try {
-      await navigator.clipboard.writeText(full);
-      copied = true;
-    } catch {
-      /* vises i feltet, så den kan kopieres manuelt */
-    }
     setMenu(false);
-    setGroup({ text: full, copied });
+    if (isMobile && canNative) {
+      setGroupTip("mobile");
+      try {
+        await navigator.share({ url: url() });
+        setGroupTip(null);
+      } catch (e) {
+        if ((e as Error).name === "AbortError") setGroupTip(null);
+      }
+      return;
+    }
+    setGroupTip("desktop");
+    window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url())}`, "_blank", "noopener,noreferrer,width=640,height=640");
   }
 
   function openWindow(href: string) {
@@ -121,7 +122,7 @@ export default function ShareMenu({
           onClick={() => {
             setMenu((v) => !v);
             setComposer(false);
-            setGroup(null);
+            setGroupTip(null);
           }}
           aria-expanded={menu}
           className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-deep-900 ring-1 transition ${
@@ -170,38 +171,17 @@ export default function ShareMenu({
         </div>
       )}
 
-      {group && (
-        <div className="space-y-2 rounded-2xl bg-mist-50 p-3">
-          <div className="flex items-center justify-between">
-            <p className="flex items-center gap-1.5 text-sm font-semibold text-deep-900">
-              {group.copied && <Check className="h-4 w-4 text-reed-500" aria-hidden />}
-              {group.copied ? "Teksten er kopieret" : "Kopiér teksten herunder"}
-            </p>
-            <button type="button" onClick={() => setGroup(null)} aria-label="Luk" className="rounded-full p-1 text-deep-700 hover:bg-mist-100">
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-          <textarea
-            readOnly
-            value={group.text}
-            rows={5}
-            onFocus={(e) => e.currentTarget.select()}
-            className="w-full resize-none rounded-lg border border-mist-100 bg-white px-3 py-2 text-sm text-deep-950 outline-none"
-          />
-          <ol className="list-decimal space-y-0.5 pl-5 text-sm text-deep-800">
-            <li>Åbn Facebook og vælg gruppen.</li>
-            <li>Tryk på &quot;Skriv noget&quot;.</li>
-            <li>Hold fingeren nede i feltet og vælg Indsæt (på computer: Ctrl+V).</li>
-          </ol>
-          <a
-            href="https://www.facebook.com/groups/feed/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center justify-center gap-2 rounded-lg bg-[#1877F2] px-4 py-2.5 text-sm font-bold text-white hover:opacity-90"
-          >
-            Åbn mine Facebook-grupper <ExternalLink className="h-4 w-4" aria-hidden />
-          </a>
-          <p className="text-xs text-deep-700">Billedet og prisen vises automatisk, når linket er sat ind. Tjek gruppens regler for salgsopslag.</p>
+      {groupTip && (
+        <div className="flex items-start gap-2 rounded-2xl bg-[#1877F2]/10 p-3 text-sm text-deep-900">
+          <Users className="mt-0.5 h-4 w-4 shrink-0 text-[#1877F2]" aria-hidden />
+          <p className="flex-1">
+            {groupTip === "mobile"
+              ? "Vælg Facebook i listen. I Facebooks del-vindue skifter du fra dit feed til en gruppe og vælger gruppen."
+              : "I Facebooks vindue: vælg \"Del i en gruppe\" øverst, og vælg gruppen."}
+          </p>
+          <button type="button" onClick={() => setGroupTip(null)} aria-label="Luk" className="rounded-full p-0.5 text-deep-700 hover:bg-mist-100">
+            <X className="h-4 w-4" />
+          </button>
         </div>
       )}
 
