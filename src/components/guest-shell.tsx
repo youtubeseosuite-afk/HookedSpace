@@ -1,5 +1,5 @@
 // src/components/guest-shell.tsx
-// OPDATERET (link til Fiskeskolen i topbaren). Rammen for gæster (ikke logget ind): topbar med Log ind / Opret profil,
+// OPDATERET (bunden-bjælken kan rykkes forbi sidemenuen). Rammen for gæster (ikke logget ind): topbar med Log ind / Opret profil,
 // og en fast bjælke i bunden der opfordrer til at oprette en profil. Kun gæster ser den.
 
 import Link from "next/link";
@@ -7,9 +7,9 @@ import { LogoBadge } from "@/components/logo";
 import { JoinPromptHost } from "@/components/join-prompt";
 import RightRail from "@/components/right-rail";
 
-export function GuestCtaBar() {
+export function GuestCtaBar({ withSidebar = false }: { withSidebar?: boolean }) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-deep-800 bg-deep-900 px-4 py-3 text-mist-50 shadow-[0_-8px_24px_rgba(6,20,27,0.25)]">
+    <div className={`fixed inset-x-0 bottom-0 z-40 ${withSidebar ? "md:left-16" : ""} border-t border-deep-800 bg-deep-900 px-4 py-3 text-mist-50 shadow-[0_-8px_24px_rgba(6,20,27,0.25)]`}>
       <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
         <p className="min-w-0 text-sm leading-snug">
           <span className="block font-semibold">Fisker du også?</span>

@@ -49,3 +49,10 @@ export async function requireProfile(): Promise<CurrentProfile> {
     experience_level: profile.experience_level,
   };
 }
+
+// Profilen hvis man er logget ind, ellers null (gæst). Bortviste og brugere uden færdig profil sendes videre som i requireProfile.
+export async function getOptionalProfile(): Promise<CurrentProfile | null> {
+  const { userId } = await getCurrentProfile();
+  if (!userId) return null;
+  return requireProfile();
+}

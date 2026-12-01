@@ -1,10 +1,11 @@
 // src/app/(app)/flex/page.tsx
-// OPDATERET (boksen "Din Flex" er fjernet). Flex: leaderboard (uge, måned, altid; hele landet eller din landsdel),
+// OPDATERET (gæster kan se listen). Flex: leaderboard (uge, måned, altid; hele landet eller din landsdel),
 // og hvordan man får Flex.
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import { requireProfile } from "@/lib/auth";
+import { getOptionalProfile } from "@/lib/auth";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { regionLabel } from "@/lib/regions";
 import { FLEX_LEVELS, FLEX_RULES, flexLevel, formatFlex } from "@/lib/flex";
@@ -32,16 +33,17 @@ type Row = {
 type SP = { periode?: string; omraade?: string };
 
 export default async function FlexPage({ searchParams }: { searchParams: Promise<SP> }) {
-  const me = await requireProfile();
+  const me = await getOptionalProfile();
   const sp = await searchParams;
   const period = PERIODS.find((p) => p.key === sp.periode) ?? PERIODS[1];
   const supabase = await createClient();
 
-  const { data: mine } = await supabase.from("profiles").select("region").eq("id", me.id).single();
-  const myRegion = mine?.region ?? null;
+  const { data: mine } = me ? await supabase.from("profiles").select("region").eq("id", me.id).single() : { data: null };
+  const myRegion = (mine?.region as string | null | undefined) ?? null;
   const local = sp.omraade === "mit" && Boolean(myRegion);
 
-  const { data } = await supabase.rpc("flex_leaderboard", {
+  // Gæster: listen er offentlig, men funktionen er måske kun åben for brugere. Derfor hentes den på serveren.
+  const { data } = await (me ? supabase : createAdminClient()).rpc("flex_leaderboard", {
     p_days: period.days,
     p_region: local ? myRegion : null,
     p_limit: 50,
@@ -85,7 +87,7 @@ export default async function FlexPage({ searchParams }: { searchParams: Promise
           <Link href={href({ omraade: "alle" })} className={pill(!local)}>
             Hele landet
           </Link>
-          {myRegion ? (
+          {!me ? null : myRegion ? (
             <Link href={href({ omraade: "mit" })} className={pill(local)}>
               {regionLabel(myRegion)}
             </Link>
@@ -103,7 +105,7 @@ export default async function FlexPage({ searchParams }: { searchParams: Promise
             {rows.map((r, i) => {
               const name = r.display_name ?? r.username;
               const lvl = flexLevel(r.total_flex);
-              const isMe = r.user_id === me.id;
+              const isMe = !!me && r.user_id === me.id;
               const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : null;
               return (
                 <li key={r.user_id}>
