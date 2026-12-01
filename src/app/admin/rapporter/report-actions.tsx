@@ -1,10 +1,10 @@
 // src/app/admin/rapporter/report-actions.tsx
-// NY FIL. Knapper på en rapport: Løst, Afvis, Slet indhold, Bortvis bruger og Åbn igen. Med valgfri note.
+// OPDATERET (Løst, Afvis og Åbn igen sender selv status, så de virker i alle browsere). Knapper på en rapport: Løst, Afvis, Slet indhold, Bortvis bruger og Åbn igen. Med valgfri note.
 
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useRef, startTransition } from "react";
 import { Check, X, Trash2, Ban, RotateCcw } from "lucide-react";
 import { setReportStatus, deleteReportedContent, type ReportActionState } from "./actions";
 
@@ -26,12 +26,21 @@ export default function ReportActions({
   const [statusState, statusAction, statusPending] = useActionState<ReportActionState, FormData>(setReportStatus, {});
   const [deleteState, deleteAction, deletePending] = useActionState<ReportActionState, FormData>(deleteReportedContent, {});
   const pending = statusPending || deletePending;
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // Knappens name/value kom ikke altid med i formularen ("Ugyldig status"). Derfor sættes status her.
+  function setStatus(status: "resolved" | "dismissed" | "open") {
+    if (!formRef.current || pending) return;
+    const fd = new FormData(formRef.current);
+    fd.set("status", status);
+    startTransition(() => statusAction(fd));
+  }
   const state = deleteState.ok || deleteState.error ? deleteState : statusState;
 
   const btn = "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold disabled:opacity-60";
 
   return (
-    <form className="space-y-2">
+    <form ref={formRef} className="space-y-2" onSubmit={(e) => e.preventDefault()}>
       <input type="hidden" name="report_id" value={reportId} />
 
       {status === "open" ? (
@@ -43,18 +52,20 @@ export default function ReportActions({
             className="w-full rounded-lg border border-mist-100 px-3 py-1.5 text-sm outline-none focus:border-deep-700"
           />
           <div className="flex flex-wrap gap-2">
-            <button formAction={statusAction} name="status" value="resolved" disabled={pending} className={`${btn} bg-deep-900 text-white hover:bg-deep-800`}>
+            <button type="button" onClick={() => setStatus("resolved")} disabled={pending} className={`${btn} bg-deep-900 text-white hover:bg-deep-800`}>
               <Check className="h-4 w-4" aria-hidden /> Løst
             </button>
-            <button formAction={statusAction} name="status" value="dismissed" disabled={pending} className={`${btn} bg-mist-100 text-deep-900 hover:bg-mist-50 ring-1 ring-mist-100`}>
+            <button type="button" onClick={() => setStatus("dismissed")} disabled={pending} className={`${btn} bg-mist-100 text-deep-900 hover:bg-mist-50 ring-1 ring-mist-100`}>
               <X className="h-4 w-4" aria-hidden /> Afvis
             </button>
             {canDelete && (
               <button
-                formAction={deleteAction}
+                type="button"
                 disabled={pending}
-                onClick={(e) => {
-                  if (!confirm(`Slet ${targetLabel}? Det kan ikke fortrydes.`)) e.preventDefault();
+                onClick={() => {
+                  if (!formRef.current || pending || !confirm(`Slet ${targetLabel}? Det kan ikke fortrydes.`)) return;
+                  const fd = new FormData(formRef.current);
+                  startTransition(() => deleteAction(fd));
                 }}
                 className={`${btn} bg-red-600 text-white hover:bg-red-700`}
               >
@@ -73,7 +84,7 @@ export default function ReportActions({
         </>
       ) : (
         <div className="flex flex-wrap gap-2">
-          <button formAction={statusAction} name="status" value="open" disabled={pending} className={`${btn} text-deep-800 ring-1 ring-mist-100 hover:bg-mist-50`}>
+          <button type="button" onClick={() => setStatus("open")} disabled={pending} className={`${btn} text-deep-800 ring-1 ring-mist-100 hover:bg-mist-50`}>
             <RotateCcw className="h-4 w-4" aria-hidden /> Åbn igen
           </button>
           {targetUserId && (
