@@ -1,5 +1,5 @@
 // src/app/admin/fiskeskole/ai-actions.ts
-// NY FIL. AI-hjælp i artikel-editoren (kun admins). Kalder Claude på serveren med ANTHROPIC_API_KEY (må aldrig starte med NEXT_PUBLIC_).
+// OPDATERET (AI skriver et udkast ud fra et oplæg). AI-hjælp i artikel-editoren (kun admins). Kalder Claude på serveren med ANTHROPIC_API_KEY (må aldrig starte med NEXT_PUBLIC_).
 // Lavt token-forbrug: billigste model (kan ændres med ANTHROPIC_MODEL), kun den nødvendige tekst sendes (forkortet),
 // korte svar (max_tokens) og ét kald pr. tryk. Hvert svar fortæller, hvor mange tokens det brugte.
 
@@ -8,6 +8,8 @@
 import { requireSiteAdmin } from "@/lib/supabase/admin";
 
 const MODEL = process.env.ANTHROPIC_MODEL || "claude-haiku-5-5";
+// Udkast: samme billige model som standard. Sæt ANTHROPIC_MODEL_WRITER (fx claude-sonnet-5-5) for bedre tekst til en højere pris.
+const WRITER_MODEL = process.env.ANTHROPIC_MODEL_WRITER || MODEL;
 const MAX_BODY_CHARS = 6000; // ca. 1.700 tokens dansk tekst
 
 export type AiUsage = { input: number; output: number };
@@ -24,14 +26,19 @@ function compact(md: string, max = MAX_BODY_CHARS) {
   return t.length > max ? `${t.slice(0, max)}\n[...]` : t;
 }
 
-async function callClaude(system: string, user: string, maxTokens: number): Promise<{ text: string; usage: AiUsage } | { error: string }> {
+async function callClaude(
+  system: string,
+  user: string,
+  maxTokens: number,
+  model = MODEL
+): Promise<{ text: string; usage: AiUsage; cut: boolean } | { error: string }> {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) return { error: "ANTHROPIC_API_KEY mangler i Vercel." };
   try {
     const res = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model: MODEL, max_tokens: maxTokens, system, messages: [{ role: "user", content: user }] }),
+      body: JSON.stringify({ model, max_tokens: maxTokens, system, messages: [{ role: "user", content: user }] }),
       cache: "no-store",
     });
     const json = await res.json();
@@ -40,7 +47,11 @@ async function callClaude(system: string, user: string, maxTokens: number): Prom
       return { error: res.status === 401 ? "API-nøglen virker ikke." : res.status === 429 ? "For mange kald lige nu. Prøv igen om lidt." : "AI'en svarede ikke. Prøv igen." };
     }
     const text = (json.content ?? []).map((c: { type: string; text?: string }) => (c.type === "text" ? c.text : "")).join("");
-    return { text, usage: { input: json.usage?.input_tokens ?? 0, output: json.usage?.output_tokens ?? 0 } };
+    return {
+      text,
+      usage: { input: json.usage?.input_tokens ?? 0, output: json.usage?.output_tokens ?? 0 },
+      cut: json.stop_reason === "max_tokens",
+    };
   } catch (e) {
     console.error("Claude", e);
     return { error: "Kunne ikke nå AI'en. Prøv igen." };
@@ -132,4 +143,63 @@ ${compact(input.body.replace(/##\s+(Spørgsmål og svar|FAQ)[\s\S]*$/i, ""))}`;
   const md = r.text.trim();
   if (!md.includes("###")) return { ok: false, error: "AI'ens svar kunne ikke bruges. Prøv igen." };
   return { ok: true, data: md.startsWith("## ") ? md : `## Spørgsmål og svar\n\n${md}`, usage: r.usage };
+}
+
+// Skriver et udkast ud fra et oplæg. Oplægget er kort, så det meste af forbruget er selve teksten:
+// kort ca. 1.500 tokens ud, normal ca. 2.500, pillar ca. 4.500.
+const LENGTHS = {
+  kort: { words: "600-800", max: 2200 },
+  normal: { words: "1000-1300", max: 3500 },
+  pillar: { words: "1800-2300", max: 6000 },
+} as const;
+export type DraftLength = keyof typeof LENGTHS;
+
+export async function aiDraft(input: {
+  title: string;
+  focus: string;
+  categoryLabel: string;
+  level: string;
+  angle: string;
+  notes: string;
+  length: DraftLength;
+  links: { title: string; path: string }[];
+}): Promise<AiResult<{ title: string; body: string; cut: boolean }>> {
+  await requireSiteAdmin();
+  if (!input.focus.trim() && !input.title.trim()) return { ok: false, error: "Skriv et fokusord eller en titel først." };
+  const len = LENGTHS[input.length] ?? LENGTHS.normal;
+
+  const system = `${STYLE}
+Du skriver artikler til Fiskeskolen for danske lystfiskere. Skriv som en erfaren lystfisker: konkret, praktisk og ærligt, med "du".
+Regler:
+- Første linje: "# " og en titel med fokusordet (højst 65 tegn).
+- Derefter 1-2 korte indledende afsnit med fokusordet i første sætning. Ingen overskrift over indledningen.
+- Brug ## mellemrubrikker (mindst 4) og ### hvor det giver mening. Fokusordet eller en bøjning af det i mindst én ##.
+- Brug lister, hvor det hjælper. Brug én faktaboks ("> [!fakta]" på første linje, teksten på næste linje med "> ") og et eller to tips ("> [!tip]").
+- Gæt aldrig på regler, fredningstider, mindstemål, priser eller adresser. Skriv i stedet [TJEK: hvad der skal tjekkes], så redaktøren kan rette det.
+- Hvis der er relevante artikler på listen, så link til 1-3 af dem med Markdown, fx [titel](/fiskeskole/...). Opfind aldrig links.
+- Slut med "## Spørgsmål og svar" med 3 spørgsmål som "### Spørgsmål?" og svar på 2-3 sætninger.
+- Længde: ${len.words} ord. Svar KUN med artiklen i Markdown.`;
+
+  const user = `Fokusord: ${input.focus || "-"}
+Arbejdstitel: ${input.title || "-"}
+Kategori: ${input.categoryLabel || "-"}
+Niveau: ${input.level || "alle"}
+Vinkel og målgruppe: ${input.angle.trim().slice(0, 500) || "-"}
+Redaktørens egne stikord og erfaringer (brug dem, de er vigtigst):
+${input.notes.trim().slice(0, 3000) || "-"}
+
+Artikler man kan linke til:
+${input.links.slice(0, 15).map((l) => `- ${l.title}: ${l.path}`).join("\n") || "(ingen)"}`;
+
+  const r = await callClaude(system, user, len.max, WRITER_MODEL);
+  if ("error" in r) return { ok: false, error: r.error };
+  let text = r.text.trim().replace(/^```(?:markdown)?\s*|```$/g, "").trim();
+  let title = "";
+  const m = /^#\s+(.+)\n+/.exec(text);
+  if (m) {
+    title = m[1].trim().slice(0, 120);
+    text = text.slice(m[0].length).trim();
+  }
+  if (text.length < 300) return { ok: false, error: "AI'ens udkast var for kort. Prøv igen." };
+  return { ok: true, data: { title, body: text, cut: r.cut }, usage: r.usage };
 }

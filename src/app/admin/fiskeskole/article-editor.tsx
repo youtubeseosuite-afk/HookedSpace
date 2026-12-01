@@ -1,5 +1,5 @@
 // src/app/admin/fiskeskole/article-editor.tsx
-// OPDATERET (fokusord, SEO-tjek med score, forslag til interne links og AI-hjælp til SEO-felter og spørgsmål/svar).
+// OPDATERET (AI skriver et udkast ud fra et oplæg). Har også fokusord, SEO-tjek, forslag til interne links og AI-hjælp til SEO-felter og spørgsmål/svar.
 // Admin: skriv og redigér en artikel til Fiskeskolen. Markdown-editor med værktøjslinje og live forhåndsvisning,
 // billeder (forside og i teksten), kategori, niveau, arter, tags, SEO-felter med Google-forhåndsvisning,
 // og Gem kladde / Udgiv / Planlæg.
@@ -39,7 +39,7 @@ import { compressImage } from "@/lib/image";
 import { ARTICLE_CATEGORIES, ARTICLE_LEVELS, articleImageUrl, articlePath, slugify } from "@/lib/article-options";
 import ArticleBody from "@/components/article-body";
 import { seoCheck, suggestLinks, type LinkTarget } from "@/lib/seo-check";
-import { aiFaq, aiSeoFields, type AiUsage } from "./ai-actions";
+import { aiDraft, aiFaq, aiSeoFields, type AiUsage, type DraftLength } from "./ai-actions";
 
 export type EditorArticle = {
   id: string;
@@ -119,7 +119,12 @@ export default function ArticleEditor({
   const [status, setStatus] = useState(initial?.status ?? "draft");
   const [publishedAt, setPublishedAt] = useState(initial?.published_at ?? null);
   const [focus, setFocus] = useState(initial?.focus_keyword ?? "");
-  const [ai, setAi] = useState<null | "seo" | "faq">(null);
+  const [ai, setAi] = useState<null | "seo" | "faq" | "draft">(null);
+  const [draftOpen, setDraftOpen] = useState(!initial?.body?.trim());
+  const [angle, setAngle] = useState("");
+  const [notes, setNotes] = useState("");
+  const [draftLength, setDraftLength] = useState<DraftLength>(initial?.is_pillar ? "pillar" : "normal");
+  const [draftNote, setDraftNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [aiNote, setAiNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [scheduleAt, setScheduleAt] = useState(toLocalInput(initial?.published_at ?? null));
 
@@ -223,6 +228,7 @@ export default function ArticleEditor({
       if (!coverPath) return setMessage({ ok: false, text: "Tilføj et forsidebillede, før artiklen udgives." });
       if (!teaser.trim()) return setMessage({ ok: false, text: "Skriv en teaser, før artiklen udgives." });
       if (words < 150) return setMessage({ ok: false, text: "Artiklen er meget kort (under 150 ord). Skriv lidt mere, før den udgives." });
+      if (body.includes("[TJEK:")) return setMessage({ ok: false, text: "Der står stadig [TJEK: ...] i teksten. Ret de steder, før artiklen udgives." });
     }
     let nextStatus: "draft" | "published" = status;
     let nextPublishedAt: string | null = publishedAt;
@@ -367,6 +373,40 @@ export default function ArticleEditor({
     setAiNote({ ok: true, text: `Spørgsmål og svar er sat ind nederst i artiklen. (${usageText(r.usage)})` });
   }
 
+  async function runAiDraft() {
+    if (body.trim() && !window.confirm("Udkastet erstatter teksten i editoren. Fortsæt?")) return;
+    setAi("draft");
+    setDraftNote(null);
+    const r = await aiDraft({
+      title,
+      focus,
+      categoryLabel: ARTICLE_CATEGORIES.find((c) => c.key === category)?.label ?? "",
+      level: ARTICLE_LEVELS.find((l) => l.key === level)?.label ?? "",
+      angle,
+      notes,
+      length: draftLength,
+      links: linkTargets.filter((t) => t.id !== id && (!category || t.category === category)).map((t) => ({ title: t.title, path: t.path })),
+    });
+    setAi(null);
+    if (!r.ok) return setDraftNote({ ok: false, text: r.error });
+    setBody(r.data.body);
+    if (r.data.title && !title.trim()) {
+      setTitle(r.data.title);
+      if (!slugTouched) setSlug(slugify(r.data.title));
+    }
+    const checks = (r.data.body.match(/\[TJEK:/g) ?? []).length;
+    setDraftNote({
+      ok: true,
+      text:
+        `Udkastet er klar (${usageText(r.usage)}).` +
+        (checks ? ` Ret de ${checks} steder markeret [TJEK: ...].` : "") +
+        (r.data.cut ? " Teksten blev afbrudt til sidst, så læs slutningen igennem." : "") +
+        " Tilføj dine egne erfaringer og billeder, før du udgiver.",
+    });
+    setDraftOpen(false);
+    setTab("vis");
+  }
+
   const catLabel = ARTICLE_CATEGORIES.find((c) => c.key === category)?.label;
   const googleTitle = (seoTitle.trim() || title.trim() || "Titel på artiklen") + " – FiskoMan";
   const googleDesc = seoDescription.trim() || teaser.trim() || "Beskrivelsen vises her. Skriv en metabeskrivelse på 120-160 tegn.";
@@ -464,6 +504,85 @@ export default function ArticleEditor({
               </div>
               <textarea id="teaser" value={teaser} onChange={(e) => setTeaser(e.target.value)} maxLength={300} rows={2} className={field} />
             </div>
+          </section>
+
+          {/* AI-udkast */}
+          <section className="rounded-2xl bg-white shadow-sm ring-1 ring-mist-100">
+            <button
+              type="button"
+              onClick={() => setDraftOpen((v) => !v)}
+              aria-expanded={draftOpen}
+              className="flex w-full items-center gap-2 p-4 text-left font-semibold text-deep-900"
+            >
+              <Sparkles className="h-4 w-4 text-lure-500" aria-hidden /> Skriv udkast med AI
+              <span className="ml-auto text-xs font-normal text-deep-700">{draftOpen ? "Skjul" : "Vis"}</span>
+            </button>
+            {draftOpen && (
+              <div className="space-y-3 border-t border-mist-100 p-4">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="draft-focus" className={labelCls}>
+                      Fokusord
+                    </label>
+                    <input id="draft-focus" value={focus} onChange={(e) => setFocus(e.target.value)} maxLength={80} placeholder="fx havørred om foråret" className={field} />
+                  </div>
+                  <div>
+                    <label htmlFor="draft-angle" className={labelCls}>
+                      Vinkel og målgruppe
+                    </label>
+                    <input id="draft-angle" value={angle} onChange={(e) => setAngle(e.target.value)} maxLength={500} placeholder="fx for begyndere der fisker fra kysten" className={field} />
+                  </div>
+                </div>
+                <div>
+                  <label htmlFor="draft-notes" className={labelCls}>
+                    Dine stikord og erfaringer
+                  </label>
+                  <textarea
+                    id="draft-notes"
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    maxLength={3000}
+                    rows={4}
+                    placeholder={"fx\n- bedst i marts-april når vandet er 6-8 grader\n- min favorit: kobberblink 20 g\n- fisk ved strømkanter ved rev"}
+                    className={field}
+                  />
+                  <p className="mt-1 text-xs text-deep-700">Det er dine egne erfaringer, der gør artiklen bedre end de andre på Google.</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-medium text-deep-900">Længde:</span>
+                  {(
+                    [
+                      { key: "kort", label: "Kort (ca. 700 ord)" },
+                      { key: "normal", label: "Normal (ca. 1.200)" },
+                      { key: "pillar", label: "Pillar (ca. 2.000)" },
+                    ] as const
+                  ).map((l) => (
+                    <button
+                      key={l.key}
+                      type="button"
+                      onClick={() => setDraftLength(l.key)}
+                      className={`rounded-full px-3 py-1 text-xs font-medium ring-1 ${
+                        draftLength === l.key ? "bg-deep-900 text-white ring-deep-900" : "text-deep-800 ring-mist-100 hover:ring-deep-700"
+                      }`}
+                    >
+                      {l.label}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={runAiDraft}
+                    disabled={!!ai}
+                    className="ml-auto flex items-center gap-1.5 rounded-lg bg-deep-900 px-4 py-2 text-sm font-bold text-mist-50 hover:bg-deep-800 disabled:opacity-60"
+                  >
+                    {ai === "draft" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4 text-lure-400" aria-hidden />}
+                    {ai === "draft" ? "Skriver (op til et minut)" : "Skriv udkast"}
+                  </button>
+                </div>
+              </div>
+            )}
+            {draftNote && (
+              <p className={`border-t border-mist-100 px-4 py-3 text-sm ${draftNote.ok ? "text-deep-900" : "text-red-700"}`}>{draftNote.text}</p>
+            )}
           </section>
 
           {/* Editor */}
