@@ -1,5 +1,5 @@
 // src/app/login/login-form.tsx
-// OPDATERET (kan starte på fanen Opret profil). Login-formular: log ind / opret profil med email og adgangskode, eller med Google.
+// OPDATERET (viser den rigtige fejl ved mislykket Google-login). Login-formular: log ind / opret profil med email og adgangskode, eller med Google.
 
 "use client";
 
@@ -24,11 +24,13 @@ function translateError(message: string): string {
 export default function LoginForm({
   next,
   callbackError,
+  callbackDetail = "",
   confirmError = false,
   startInSignup = false,
 }: {
   next: string;
   callbackError: boolean;
+  callbackDetail?: string;
   confirmError?: boolean;
   startInSignup?: boolean;
 }) {
@@ -41,7 +43,7 @@ export default function LoginForm({
     confirmError
       ? "Linket i mailen er udløbet eller allerede brugt. Prøv at logge ind. Virker det ikke, så opret dig igen for at få en ny mail."
       : callbackError
-        ? "Login mislykkedes. Prøv igen."
+        ? `Login mislykkedes. Prøv igen.${callbackDetail ? ` (${callbackDetail})` : ""}`
         : null
   );
   const [info, setInfo] = useState<string | null>(null);
