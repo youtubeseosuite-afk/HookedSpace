@@ -1,6 +1,6 @@
 // src/app/(app)/feed/page.tsx
-// OPDATERET (gæster ser de 15 nyeste offentlige opslag og en opfordring til at oprette profil).
-// Faner for medlemmer: "Anbefalet" sorteret af algoritmen, og "Nyeste" i tidsrækkefølge.
+// OPDATERET ("Nyeste" er standard; "Anbefalet" ligger på ?sortering=anbefalet). Gæster ser de 15 nyeste offentlige opslag.
+// Faner for medlemmer: "Nyeste" i tidsrækkefølge, og "Anbefalet" sorteret af algoritmen.
 // Anbefalet: venner, dit område, dine grupper og aktivitet vægtes sammen med alder (se supabase/012_feed_ranking.sql).
 
 import type { Metadata } from "next";
@@ -91,7 +91,7 @@ export default async function FeedPage({
 
   const profile = await requireProfile();
   const { foer, sortering, side } = await searchParams;
-  const mode: "anbefalet" | "nyeste" = sortering === "nyeste" ? "nyeste" : "anbefalet";
+  const mode: "anbefalet" | "nyeste" = sortering === "anbefalet" ? "anbefalet" : "nyeste";
   const before = foer && !Number.isNaN(Date.parse(foer)) ? foer : undefined;
   const page = Math.max(0, Math.min(50, Number.parseInt(side ?? "0", 10) || 0));
   const isFirstPage = mode === "anbefalet" ? page === 0 : !before;
@@ -103,11 +103,11 @@ export default async function FeedPage({
   if (mode === "anbefalet") {
     const res = await getRankedFeed(page);
     posts = res.posts;
-    if (res.hasMore) nextHref = `/feed?side=${page + 1}`;
+    if (res.hasMore) nextHref = `/feed?sortering=anbefalet&side=${page + 1}`;
   } else {
     const res = await getFeedPosts(before);
     posts = res.posts;
-    if (res.nextCursor) nextHref = `/feed?sortering=nyeste&foer=${encodeURIComponent(res.nextCursor)}`;
+    if (res.nextCursor) nextHref = `/feed?foer=${encodeURIComponent(res.nextCursor)}`;
   }
 
   const tabClass = (active: boolean) =>
@@ -119,17 +119,17 @@ export default async function FeedPage({
     <main className="mx-auto max-w-2xl space-y-4 px-4 py-6 sm:py-8">
       {/* Faner */}
       <nav className="flex gap-1 rounded-xl bg-white p-1 shadow-sm ring-1 ring-mist-100" aria-label="Sortering">
-        <Link href="/feed" aria-current={mode === "anbefalet" ? "page" : undefined} className={tabClass(mode === "anbefalet")}>
-          <Sparkles className="h-4 w-4" aria-hidden />
-          Anbefalet
-        </Link>
-        <Link
-          href="/feed?sortering=nyeste"
-          aria-current={mode === "nyeste" ? "page" : undefined}
-          className={tabClass(mode === "nyeste")}
-        >
+        <Link href="/feed" aria-current={mode === "nyeste" ? "page" : undefined} className={tabClass(mode === "nyeste")}>
           <Clock className="h-4 w-4" aria-hidden />
           Nyeste
+        </Link>
+        <Link
+          href="/feed?sortering=anbefalet"
+          aria-current={mode === "anbefalet" ? "page" : undefined}
+          className={tabClass(mode === "anbefalet")}
+        >
+          <Sparkles className="h-4 w-4" aria-hidden />
+          Anbefalet
         </Link>
       </nav>
 
@@ -176,7 +176,7 @@ export default async function FeedPage({
         mode === "anbefalet" &&
         posts.length > 0 && (
           <div className="flex justify-center pt-2">
-            <Link href="/feed?sortering=nyeste" className="text-sm font-medium text-deep-700 hover:underline">
+            <Link href="/feed" className="text-sm font-medium text-deep-700 hover:underline">
               Du er helt opdateret. Se ældre opslag under Nyeste
             </Link>
           </div>
@@ -185,7 +185,7 @@ export default async function FeedPage({
 
       {!isFirstPage && (
         <div className="flex justify-center">
-          <Link href={mode === "anbefalet" ? "/feed" : "/feed?sortering=nyeste"} className="text-sm font-medium text-deep-700 hover:underline">
+          <Link href={mode === "anbefalet" ? "/feed?sortering=anbefalet" : "/feed"} className="text-sm font-medium text-deep-700 hover:underline">
             Tilbage til toppen
           </Link>
         </div>
