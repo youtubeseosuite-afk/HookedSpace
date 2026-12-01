@@ -1,5 +1,6 @@
 // src/app/admin/fiskeskole/article-editor.tsx
-// NY FIL. Admin: skriv og redigér en artikel til Fiskeskolen. Markdown-editor med værktøjslinje og live forhåndsvisning,
+// OPDATERET (fokusord, SEO-tjek med score, forslag til interne links og AI-hjælp til SEO-felter og spørgsmål/svar).
+// Admin: skriv og redigér en artikel til Fiskeskolen. Markdown-editor med værktøjslinje og live forhåndsvisning,
 // billeder (forside og i teksten), kategori, niveau, arter, tags, SEO-felter med Google-forhåndsvisning,
 // og Gem kladde / Udgiv / Planlæg.
 
@@ -27,11 +28,18 @@ import {
   PenLine,
   CalendarClock,
   X,
+  Sparkles,
+  CheckCircle2,
+  AlertCircle,
+  XCircle,
+  Plus,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { compressImage } from "@/lib/image";
 import { ARTICLE_CATEGORIES, ARTICLE_LEVELS, articleImageUrl, articlePath, slugify } from "@/lib/article-options";
 import ArticleBody from "@/components/article-body";
+import { seoCheck, suggestLinks, type LinkTarget } from "@/lib/seo-check";
+import { aiFaq, aiSeoFields, type AiUsage } from "./ai-actions";
 
 export type EditorArticle = {
   id: string;
@@ -50,6 +58,7 @@ export type EditorArticle = {
   published_at: string | null;
   seo_title: string | null;
   seo_description: string | null;
+  focus_keyword: string | null;
 };
 
 type Species = { id: number; name: string };
@@ -79,10 +88,12 @@ export default function ArticleEditor({
   initial,
   species,
   authorId,
+  linkTargets,
 }: {
   initial: EditorArticle | null;
   species: Species[];
   authorId: string;
+  linkTargets: LinkTarget[]; // udgivne artikler, til forslag om interne links
 }) {
   const router = useRouter();
   const bodyRef = useRef<HTMLTextAreaElement>(null);
@@ -107,6 +118,9 @@ export default function ArticleEditor({
   const [seoDescription, setSeoDescription] = useState(initial?.seo_description ?? "");
   const [status, setStatus] = useState(initial?.status ?? "draft");
   const [publishedAt, setPublishedAt] = useState(initial?.published_at ?? null);
+  const [focus, setFocus] = useState(initial?.focus_keyword ?? "");
+  const [ai, setAi] = useState<null | "seo" | "faq">(null);
+  const [aiNote, setAiNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [scheduleAt, setScheduleAt] = useState(toLocalInput(initial?.published_at ?? null));
 
   const [tab, setTab] = useState<"skriv" | "vis">("skriv");
@@ -248,6 +262,7 @@ export default function ArticleEditor({
       published_at: nextPublishedAt,
       seo_title: seoTitle.trim() || null,
       seo_description: seoDescription.trim() || null,
+      focus_keyword: focus.trim() || null,
     };
     const { error } = isNew
       ? await supabase.from("articles").insert({ id, author_id: authorId, ...row })
@@ -300,6 +315,56 @@ export default function ArticleEditor({
     if (error) return setMessage({ ok: false, text: "Artiklen kunne ikke slettes." });
     router.push("/admin/fiskeskole");
     router.refresh();
+  }
+
+  // ---------- SEO-tjek (ingen AI) ----------
+  const pillar = linkTargets.find((t) => t.is_pillar && t.category === category && t.id !== id) ?? null;
+  const seo = useMemo(
+    () =>
+      seoCheck({ focus, title, slug, teaser, body, seoTitle, seoDescription, coverPath, coverAlt, isPillar, pillarPath: isPillar ? null : (pillar?.path ?? null) }),
+    [focus, title, slug, teaser, body, seoTitle, seoDescription, coverPath, coverAlt, isPillar, pillar?.path]
+  );
+  const linkIdeas = useMemo(
+    () => suggestLinks(linkTargets, { selfId: id, category, focus, title, body }),
+    [linkTargets, id, category, focus, title, body]
+  );
+
+  // ---------- AI (kun når der trykkes) ----------
+  const usageText = (u: AiUsage) => `${(u.input + u.output).toLocaleString("da-DK")} tokens`;
+
+  async function runAiSeo() {
+    setAi("seo");
+    setAiNote(null);
+    const r = await aiSeoFields({ title, focus, category, body, speciesNames: species.map((x) => x.name) });
+    setAi(null);
+    if (!r.ok) return setAiNote({ ok: false, text: r.error });
+    const d = r.data;
+    if (d.seo_title) setSeoTitle(d.seo_title.slice(0, 70));
+    if (d.seo_description) setSeoDescription(d.seo_description.slice(0, 170));
+    if (d.slug && !live) {
+      setSlug(slugify(d.slug));
+      setSlugTouched(true);
+    }
+    if (d.teaser && !teaser.trim()) setTeaser(d.teaser.slice(0, 300));
+    if (d.tags?.length && !tags.trim()) setTags(d.tags.slice(0, 10).join(", "));
+    if (d.species?.length && speciesIds.length === 0) {
+      const ids = species.filter((x) => d.species.some((n) => n.toLowerCase() === x.name.toLowerCase())).map((x) => x.id);
+      if (ids.length) setSpeciesIds(ids);
+    }
+    if (d.level && !level && ARTICLE_LEVELS.some((l) => l.key === d.level)) setLevel(d.level);
+    if (d.cover_alt && !coverAlt.trim()) setCoverAlt(d.cover_alt.slice(0, 200));
+    setAiNote({ ok: true, text: `SEO-felterne er udfyldt. Ret dem gerne. (${usageText(r.usage)})` });
+  }
+
+  async function runAiFaq() {
+    if (/^##\s+(Spørgsmål og svar|FAQ)/im.test(body) && !window.confirm("Artiklen har allerede spørgsmål og svar. Lav nye nederst alligevel?")) return;
+    setAi("faq");
+    setAiNote(null);
+    const r = await aiFaq({ title, focus, body });
+    setAi(null);
+    if (!r.ok) return setAiNote({ ok: false, text: r.error });
+    setBody((b) => `${b.trimEnd()}\n\n${r.data.trim()}\n`);
+    setAiNote({ ok: true, text: `Spørgsmål og svar er sat ind nederst i artiklen. (${usageText(r.usage)})` });
   }
 
   const catLabel = ARTICLE_CATEGORIES.find((c) => c.key === category)?.label;
@@ -591,6 +656,86 @@ export default function ArticleEditor({
                 Tags (adskil med komma)
               </label>
               <input id="tags" value={tags} onChange={(e) => setTags(e.target.value)} placeholder="fx begynder, blink, kyst" className={field} />
+            </div>
+          </section>
+
+          <section className="space-y-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-mist-100">
+            <div className="flex items-center justify-between">
+              <h2 className="font-semibold text-deep-900">SEO-tjek</h2>
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-sm font-bold ${
+                  seo.score >= 80 ? "bg-reed-500 text-white" : seo.score >= 50 ? "bg-lure-400 text-deep-950" : "bg-red-100 text-red-700"
+                }`}
+              >
+                {seo.score}/100
+              </span>
+            </div>
+            <div>
+              <label htmlFor="focus" className={labelCls}>
+                Fokusord
+              </label>
+              <input id="focus" value={focus} onChange={(e) => setFocus(e.target.value)} maxLength={80} placeholder="fx havørred om foråret" className={field} />
+            </div>
+            <ul className="space-y-1.5 text-sm">
+              {seo.items.map((it) => (
+                <li key={it.text} className="flex items-start gap-2">
+                  {it.ok ? (
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-reed-500" aria-label="OK" />
+                  ) : it.warn ? (
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-lure-500" aria-label="Kan forbedres" />
+                  ) : (
+                    <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" aria-label="Mangler" />
+                  )}
+                  <span className={it.ok ? "text-deep-800" : "text-deep-950"}>{it.text}</span>
+                </li>
+              ))}
+            </ul>
+            {linkIdeas.length > 0 && (
+              <div className="border-t border-mist-100 pt-3">
+                <p className="mb-1.5 text-sm font-medium text-deep-900">Forslag til interne links</p>
+                <ul className="space-y-1">
+                  {linkIdeas.map((t) => (
+                    <li key={t.id} className="flex items-center gap-2 text-sm">
+                      <button
+                        type="button"
+                        onClick={() => insert("[", `](${t.path})`, t.title)}
+                        title="Indsæt link, hvor markøren står"
+                        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-mist-100 text-deep-900 hover:bg-deep-900 hover:text-white"
+                      >
+                        <Plus className="h-3.5 w-3.5" aria-hidden />
+                      </button>
+                      <span className="line-clamp-1 text-deep-800">
+                        {t.is_pillar && <span className="font-semibold">Pillar: </span>}
+                        {t.title}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <div className="space-y-2 border-t border-mist-100 pt-3">
+              <p className="text-xs text-deep-700">AI-hjælp. Kører kun, når du trykker.</p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={runAiSeo}
+                  disabled={!!ai}
+                  className="flex items-center justify-center gap-1.5 rounded-lg bg-deep-900 px-2 py-2 text-xs font-bold text-mist-50 hover:bg-deep-800 disabled:opacity-60"
+                >
+                  {ai === "seo" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5 text-lure-400" aria-hidden />}
+                  Udfyld SEO
+                </button>
+                <button
+                  type="button"
+                  onClick={runAiFaq}
+                  disabled={!!ai}
+                  className="flex items-center justify-center gap-1.5 rounded-lg bg-deep-900 px-2 py-2 text-xs font-bold text-mist-50 hover:bg-deep-800 disabled:opacity-60"
+                >
+                  {ai === "faq" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5 text-lure-400" aria-hidden />}
+                  Spørgsmål/svar
+                </button>
+              </div>
+              {aiNote && <p className={`text-xs ${aiNote.ok ? "text-reed-500" : "text-red-700"}`}>{aiNote.text}</p>}
             </div>
           </section>
 
