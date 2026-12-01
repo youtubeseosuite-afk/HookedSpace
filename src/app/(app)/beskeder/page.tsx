@@ -1,5 +1,5 @@
 // src/app/(app)/beskeder/page.tsx
-// NY FIL. Indbakken: dine samtaler (nyeste først, ulæste fremhævet) og fanen Anmodninger med beskeder fra folk,
+// OPDATERET (viser fejl, hvis en samtale ikke kunne startes). Indbakken: dine samtaler (nyeste først, ulæste fremhævet) og fanen Anmodninger med beskeder fra folk,
 // du ikke følger gensidigt. Kun for brugere med profil.
 
 import type { Metadata } from "next";
@@ -48,9 +48,15 @@ function Row({ c, meId }: { c: Conversation; meId: string }) {
   );
 }
 
-export default async function InboxPage({ searchParams }: { searchParams: Promise<{ fane?: string }> }) {
+const ERRORS: Record<string, string> = {
+  ukendt: "Brugeren findes ikke. Tjek brugernavnet.",
+  blokeret: "Du kan ikke skrive til denne bruger.",
+  start: "Samtalen kunne ikke startes. Prøv igen.",
+};
+
+export default async function InboxPage({ searchParams }: { searchParams: Promise<{ fane?: string; fejl?: string; detalje?: string }> }) {
   const me = await requireProfile();
-  const { fane } = await searchParams;
+  const { fane, fejl, detalje } = await searchParams;
   const all = await listConversations(me.id);
   const requests = all.filter((c) => c.incomingRequest);
   const chats = all.filter((c) => !c.incomingRequest);
@@ -66,6 +72,12 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
   return (
     <main className="mx-auto max-w-2xl space-y-4 px-4 py-6 sm:py-8">
       <h1 className="text-2xl font-bold text-deep-900">Beskeder</h1>
+      {fejl && ERRORS[fejl] && (
+        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+          {ERRORS[fejl]}
+          {detalje && <span className="block text-xs">({detalje.slice(0, 200)})</span>}
+        </p>
+      )}
 
       <nav className="flex gap-1 rounded-xl bg-white p-1 shadow-sm ring-1 ring-mist-100" aria-label="Indbakke">
         <Link href="/beskeder" aria-current={!showRequests ? "page" : undefined} className={tab(!showRequests)}>

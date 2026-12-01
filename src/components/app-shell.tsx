@@ -1,5 +1,5 @@
 // src/components/app-shell.tsx
-// OPDATERET (gæster får samme menu; punkter der kræver profil åbner opret-profil-boksen). App-rammen: smal sidebar på tablet/desktop (ikoner, tekst ved hover) og topbar med burger-menu på mobil.
+// OPDATERET (Beskeder i menuen med tal for ulæste samtaler). Gæster får samme menu; punkter der kræver profil åbner opret-profil-boksen. App-rammen: smal sidebar på tablet/desktop (ikoner, tekst ved hover) og topbar med burger-menu på mobil.
 
 "use client";
 
@@ -8,6 +8,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Home,
+  MessageCircle,
   PlusCircle,
   Search,
   User,
@@ -81,6 +82,7 @@ export default function AppShell({
   const guest = !username;
   const [menuOpen, setMenuOpen] = useState(false);
   const [unread, setUnread] = useState(0);
+  const [unreadMsgs, setUnreadMsgs] = useState(0);
 
   // Henter antal ulæste notifikationer (RLS giver kun dine egne)
   const refreshUnread = useCallback(async () => {
@@ -93,6 +95,28 @@ export default function AppShell({
       // Ingen forbindelse lige nu – behold det sidste tal
     }
   }, [guest]);
+
+  // Ulæste samtaler i indbakken. Opdateres ved sideskift, hvert halve minut og når fanen bliver aktiv.
+  const refreshMsgs = useCallback(async () => {
+    if (guest) return;
+    try {
+      const { data, error } = await createClient().rpc("unread_conversations");
+      if (!error && typeof data === "number") setUnreadMsgs(data);
+    } catch {
+      // Ingen forbindelse lige nu
+    }
+  }, [guest]);
+
+  useEffect(() => {
+    refreshMsgs();
+    const interval = setInterval(() => !document.hidden && refreshMsgs(), 30_000);
+    const onVisible = () => document.visibilityState === "visible" && refreshMsgs();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [pathname, refreshMsgs]);
 
   // Ved sideskift, hvert minut og når fanen bliver aktiv igen
   useEffect(() => {
@@ -119,6 +143,7 @@ export default function AppShell({
           icon: PlusCircle,
           join: "Opret en gratis profil for at dele dine fangster.",
         },
+        { href: "/beskeder", label: "Beskeder", icon: MessageCircle, join: "Opret en gratis profil for at skrive med andre lystfiskere." },
         { href: "/grupper", label: "Grupper", icon: Users },
         { href: "/auktioner", label: "GrejAuktionen", icon: Gavel },
         { href: "/fiskeskole", label: "Fiskeskolen", icon: GraduationCap },
@@ -127,6 +152,7 @@ export default function AppShell({
     : [
         { href: "/feed", label: "Feed", icon: Home },
         { href: "/post/ny", label: "Ny Post", icon: PlusCircle },
+        { href: "/beskeder", label: "Beskeder", icon: MessageCircle, badge: unreadMsgs },
         {
           href: NOTIFICATIONS_PATH,
           label: "Notifikationer",
@@ -168,14 +194,24 @@ export default function AppShell({
                 Opret profil
               </Link>
             ) : (
-              <Link
-                href={NOTIFICATIONS_PATH}
-                aria-label={unread > 0 ? `Notifikationer, ${unread} ulæste` : "Notifikationer"}
-                className="relative flex h-10 w-10 items-center justify-center rounded-lg hover:bg-deep-800"
-              >
-                <Bell className="h-6 w-6" />
-                <Badge count={unread} className="absolute -right-0.5 -top-0.5" />
-              </Link>
+              <>
+                <Link
+                  href="/beskeder"
+                  aria-label={unreadMsgs > 0 ? `Beskeder, ${unreadMsgs} ulæste` : "Beskeder"}
+                  className="relative flex h-10 w-10 items-center justify-center rounded-lg hover:bg-deep-800"
+                >
+                  <MessageCircle className="h-6 w-6" />
+                  <Badge count={unreadMsgs} className="absolute -right-0.5 -top-0.5" />
+                </Link>
+                <Link
+                  href={NOTIFICATIONS_PATH}
+                  aria-label={unread > 0 ? `Notifikationer, ${unread} ulæste` : "Notifikationer"}
+                  className="relative flex h-10 w-10 items-center justify-center rounded-lg hover:bg-deep-800"
+                >
+                  <Bell className="h-6 w-6" />
+                  <Badge count={unread} className="absolute -right-0.5 -top-0.5" />
+                </Link>
+              </>
             )}
             <button
               type="button"

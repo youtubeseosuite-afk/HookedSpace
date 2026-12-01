@@ -1,5 +1,5 @@
 // src/app/(app)/beskeder/[id]/chat.tsx
-// NY FIL. Samtalen i browseren: beskeder som bobler, nye beskeder med det samme (Supabase Realtime, og hvert 20. sek. som reserve),
+// OPDATERET (menu med Rapportér og Bloker). Samtalen i browseren: beskeder som bobler, nye beskeder med det samme (Supabase Realtime, og hvert 20. sek. som reserve),
 // send med Enter, markér som læst, og godkend/afvis en beskedanmodning.
 
 "use client";
@@ -7,8 +7,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Loader2, Send, Check, X } from "lucide-react";
+import { ArrowLeft, Loader2, Send, Check, X, MoreHorizontal, Flag, UserX } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { blockUser } from "@/lib/blocks";
+import ReportDialog from "@/components/report-dialog";
 
 type Msg = { id: number; sender_id: string; body: string; created_at: string };
 type Person = { id: string; username: string; display_name: string | null; avatar_url: string | null } | null;
@@ -66,6 +68,8 @@ export default function Chat({
   const [canSend, setCanSend] = useState(initialCanSend);
   const [pendingIncoming, setPendingIncoming] = useState(incomingRequest);
   const [answering, setAnswering] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [reporting, setReporting] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const lastId = useRef(initial.at(-1)?.id ?? 0);
 
@@ -159,6 +163,16 @@ export default function Chat({
     }
   }
 
+  async function block() {
+    if (!other) return;
+    setMenu(false);
+    if (!window.confirm(`Bloker ${name}? I kan ikke længere skrive sammen eller se hinandens opslag. ${name} får ikke besked.`)) return;
+    const err = await blockUser(other.id);
+    if (err) return setError(err);
+    router.push("/beskeder");
+    router.refresh();
+  }
+
   async function respond(accept: boolean) {
     setAnswering(true);
     const { error: err } = await createClient().rpc("respond_message_request", { p_conversation: conversationId, p_accept: accept });
@@ -194,6 +208,36 @@ export default function Chat({
           ) : (
             <span className="font-semibold text-deep-950">{name}</span>
           )}
+          <div className="relative ml-auto">
+            <button
+              type="button"
+              onClick={() => setMenu((v) => !v)}
+              aria-label="Flere valg"
+              aria-expanded={menu}
+              className="rounded-full p-2 text-deep-800 hover:bg-mist-100"
+            >
+              <MoreHorizontal className="h-5 w-5" />
+            </button>
+            {menu && (
+              <div className="absolute right-0 top-full z-20 mt-1 w-52 overflow-hidden rounded-xl bg-white py-1 shadow-lg ring-1 ring-mist-100">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenu(false);
+                    setReporting(true);
+                  }}
+                  className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-deep-900 hover:bg-mist-50"
+                >
+                  <Flag className="h-4 w-4" aria-hidden /> Rapportér samtale
+                </button>
+                {other && (
+                  <button type="button" onClick={block} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-red-700 hover:bg-red-50">
+                    <UserX className="h-4 w-4" aria-hidden /> Bloker {name}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         </header>
 
         {/* Beskeder */}
@@ -290,6 +334,7 @@ export default function Chat({
         )}
         {error && <p className="px-4 pb-3 text-xs text-red-700">{error}</p>}
       </div>
+      {reporting && <ReportDialog targetType="message" targetId={conversationId} onClose={() => setReporting(false)} />}
     </main>
   );
 }
