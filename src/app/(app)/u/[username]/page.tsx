@@ -1,13 +1,13 @@
 // src/app/(app)/u/[username]/page.tsx
-// OPDATERET (fanen Gemt med gemte artikler fra Fiskeskolen, kun på din egen profil). Profilside: navn, by, erfaring, bio, tællere, følg-knap,
+// OPDATERET (knappen Besked). Profilside: navn, by, erfaring, bio, tællere, følg-knap,
 // fanen Opslag (badges, fiskepas, trofævæg, opslag) og fanen Billeder (galleri med alle brugerens billeder).
 
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { MapPin, Trophy, Fish, Settings } from "lucide-react";
+import { MapPin, Trophy, Fish, Settings, MessageCircle } from "lucide-react";
 import { getCurrentProfile, requireProfile } from "@/lib/auth";
-import GuestJoinButton from "@/components/guest-join-button";
+import GuestJoinButton, { GuestMessageButton } from "@/components/guest-join-button";
 import ProfileSavedArticles from "@/components/profile-saved-articles";
 import { createClient } from "@/lib/supabase/server";
 import { getPosts, type FeedPost } from "@/lib/posts";
@@ -273,13 +273,26 @@ export default async function ProfilePage({
           </dl>
 
           {!meId ? (
-            <GuestJoinButton label="Følg" reason={`Opret en profil for at følge ${name}`} />
+            <div className="flex items-center gap-2">
+              <GuestJoinButton label="Følg" reason={`Opret en profil for at følge ${name}`} />
+              <GuestMessageButton reason={`Opret en profil for at skrive til ${name}`} />
+            </div>
           ) : isMe ? null : (
             <div className="flex items-center gap-2">
               {iBlocked ? (
                 <span className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700">Du har blokeret {name}</span>
               ) : (
-                <FollowButton myId={meId} targetId={user.id} initiallyFollowing={iFollow} followsMe={followsMe} />
+                <>
+                  <FollowButton myId={meId} targetId={user.id} initiallyFollowing={iFollow} followsMe={followsMe} />
+                  <Link
+                    href={`/beskeder/ny?til=${user.username}`}
+                    prefetch={false}
+                    className="flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-deep-900 ring-1 ring-mist-100 transition hover:bg-mist-50"
+                  >
+                    <MessageCircle className="h-4 w-4" aria-hidden />
+                    Besked
+                  </Link>
+                </>
               )}
               <ProfileMenu userId={user.id} name={name} initiallyBlocked={iBlocked} />
             </div>
