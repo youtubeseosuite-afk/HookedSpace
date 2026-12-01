@@ -1,5 +1,5 @@
 // src/app/faq/page.tsx
-// OPDATERET (spørgsmål om Fiskeskolen). Ofte stillede spørgsmål. Offentlig side. Linker videre til Flex-forklaringen (/flex) og reglerne (/regler).
+// OPDATERET (spørgsmål om Beskeder). Ofte stillede spørgsmål. Offentlig side. Linker videre til Flex-forklaringen (/flex) og reglerne (/regler).
 
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -117,6 +117,27 @@ const SECTIONS: { title: string; items: QA[] }[] = [
             <A href="/flex">Læs hele forklaringen og se, hvem der har mest Flex</A>.
           </>
         ),
+      },
+    ],
+  },
+  {
+    title: "Beskeder",
+    items: [
+      {
+        q: "Hvordan skriver jeg til en anden lystfisker?",
+        a: "Gå ind på personens profil og tryk Besked. Du finder alle dine samtaler under Beskeder i menuen.",
+      },
+      {
+        q: "Hvad er en beskedanmodning?",
+        a: "Følger I hinanden, kan I skrive frit. Ellers bliver din første besked en anmodning, og du kan sende højst 3 beskeder, før modtageren svarer. Modtageren kan godkende eller afvise. Afviser de, får du ikke besked om det.",
+      },
+      {
+        q: "Hvem kan læse mine beskeder?",
+        a: "Kun dig og den, du skriver med. Rapporterer en af jer samtalen, kan vores administratorer læse de seneste beskeder for at behandle rapporten.",
+      },
+      {
+        q: "Hvad gør jeg, hvis nogen generer mig?",
+        a: "Tryk på ••• i samtalen og vælg Rapportér samtale eller Bloker. Blokerer du nogen, kan I ikke skrive sammen, og samtalen forsvinder for jer begge.",
       },
     ],
   },
