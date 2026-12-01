@@ -1,11 +1,11 @@
 // src/lib/supabase/proxy.ts
-// OPDATERET (gæster kan se Grupper og Flex). Holder login-sessionen frisk ved hver forespørgsel og sender ikke-loggede brugere til /login.
+// OPDATERET (app-manifest og service worker er offentlige, så telefonen kan installere appen). Holder login-sessionen frisk ved hver forespørgsel og sender ikke-loggede brugere til /login.
 
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 // Sider man kan se uden at være logget ind
-const PUBLIC_PATHS = ["/", "/login", "/auth", "/privatliv", "/p", "/bortvist", "/faq", "/regler", "/feed", "/u", "/g", "/auktioner", "/fiskeskole", "/grupper", "/flex", "/sitemap.xml", "/robots.txt"];
+const PUBLIC_PATHS = ["/", "/login", "/auth", "/privatliv", "/p", "/bortvist", "/faq", "/regler", "/feed", "/u", "/g", "/auktioner", "/fiskeskole", "/grupper", "/flex", "/sitemap.xml", "/robots.txt", "/manifest.webmanifest", "/sw.js", "/offline"];
 
 function isPublic(pathname: string) {
   return PUBLIC_PATHS.some((p) => pathname === p || (p !== "/" && pathname.startsWith(p + "/")));

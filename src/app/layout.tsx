@@ -1,5 +1,5 @@
 // src/app/layout.tsx
-// OPDATERET (tæller besøgende i realtid til admin). Rodlayout for hele appen: sprog, metadata og global CSS.
+// OPDATERET (PWA: app-ikoner og iPhone-indstillinger, så FiskoMan kan lægges på hjemmeskærmen). Rodlayout for hele appen: sprog, metadata og global CSS.
 
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
@@ -13,6 +13,20 @@ export const metadata: Metadata = {
   description:
     "Del dine fangster, følg andre lystfiskere og byg din trofævæg. Et fællesskab for danske lystfiskere.",
   metadataBase: new URL("https://fiskoman.dk"),
+  applicationName: "FiskoMan",
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  appleWebApp: {
+    capable: true,
+    title: "FiskoMan",
+    statusBarStyle: "default",
+  },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
