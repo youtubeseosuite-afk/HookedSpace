@@ -1,5 +1,5 @@
 // src/components/share-menu.tsx
-// OPDATERET (Facebook-gruppe åbner Facebooks eget del-vindue, hvor man vælger gruppen. Ingen copy-paste).
+// OPDATERET (Facebook-gruppe: del på din væg, og del derefter opslaget videre i gruppen med Facebooks egen Del-knap).
 // "Del"-knap med valgene: del i dit feed (med egen tekst og synlighed), Facebook, Facebook-gruppe, Messenger (mobil), kopiér link
 // og telefonens del-menu. Bruges på auktioner. Gæster kan dele links, men skal have en profil for at dele i feedet.
 
@@ -42,7 +42,7 @@ export default function ShareMenu({
   const [visibility, setVisibility] = useState<Visibility>("public");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
-  const [groupTip, setGroupTip] = useState<"mobile" | "desktop" | null>(null);
+  const [groupTip, setGroupTip] = useState(false);
 
   const url = () => `${window.location.origin}${path}`;
 
@@ -87,21 +87,11 @@ export default function ShareMenu({
     }
   }
 
-  // Facebook lader ikke andre sider poste direkte i grupper (lukket i 2024). I stedet åbnes Facebooks eget del-vindue,
-  // hvor man vælger gruppen. Linket får billede og titel automatisk.
-  async function shareToGroup() {
+  // Facebook tillader ikke, at et opslag startet fra en anden side deles direkte i grupper. Derfor: del på din egen væg,
+  // og del så opslaget videre i gruppen med Facebooks egen Del-knap (det må man inde på Facebook). Ingen copy-paste.
+  function shareToGroup() {
     setMenu(false);
-    if (isMobile && canNative) {
-      setGroupTip("mobile");
-      try {
-        await navigator.share({ url: url() });
-        setGroupTip(null);
-      } catch (e) {
-        if ((e as Error).name === "AbortError") setGroupTip(null);
-      }
-      return;
-    }
-    setGroupTip("desktop");
+    setGroupTip(true);
     window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url())}`, "_blank", "noopener,noreferrer,width=640,height=640");
   }
 
@@ -122,7 +112,7 @@ export default function ShareMenu({
           onClick={() => {
             setMenu((v) => !v);
             setComposer(false);
-            setGroupTip(null);
+            setGroupTip(false);
           }}
           aria-expanded={menu}
           className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-deep-900 ring-1 transition ${
@@ -174,12 +164,21 @@ export default function ShareMenu({
       {groupTip && (
         <div className="flex items-start gap-2 rounded-2xl bg-[#1877F2]/10 p-3 text-sm text-deep-900">
           <Users className="mt-0.5 h-4 w-4 shrink-0 text-[#1877F2]" aria-hidden />
-          <p className="flex-1">
-            {groupTip === "mobile"
-              ? "Vælg Facebook i listen. I Facebooks del-vindue skifter du fra dit feed til en gruppe og vælger gruppen."
-              : "I Facebooks vindue: vælg \"Del i en gruppe\" øverst, og vælg gruppen."}
-          </p>
-          <button type="button" onClick={() => setGroupTip(null)} aria-label="Luk" className="rounded-full p-0.5 text-deep-700 hover:bg-mist-100">
+          <div className="flex-1">
+            <p className="font-semibold">Sådan kommer den i en gruppe</p>
+            <ol className="mt-1 list-decimal space-y-0.5 pl-5">
+              <li>Tryk Del i Facebooks vindue. Så kommer auktionen på din væg.</li>
+              <li>
+                Gå til opslaget på{" "}
+                <a href="https://www.facebook.com/me" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#1877F2] underline">
+                  din Facebook-profil
+                </a>
+                , tryk på Facebooks Del-knap og vælg &quot;Del i en gruppe&quot;.
+              </li>
+              <li>Vælg gruppen. Gentag trin 2 for flere grupper.</li>
+            </ol>
+          </div>
+          <button type="button" onClick={() => setGroupTip(false)} aria-label="Luk" className="rounded-full p-0.5 text-deep-700 hover:bg-mist-100">
             <X className="h-4 w-4" />
           </button>
         </div>
