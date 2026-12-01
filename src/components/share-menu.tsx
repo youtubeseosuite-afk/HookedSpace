@@ -1,7 +1,7 @@
 // src/components/share-menu.tsx
-// OPDATERET (Facebook-gruppe: del på din væg, og del derefter opslaget videre i gruppen med Facebooks egen Del-knap).
+// OPDATERET (bruges også på artikler; andre knapper kan stå foran Del). Facebook-gruppe: del på din væg, og del derefter opslaget videre i gruppen med Facebooks egen Del-knap.
 // "Del"-knap med valgene: del i dit feed (med egen tekst og synlighed), Facebook, Facebook-gruppe, Messenger (mobil), kopiér link
-// og telefonens del-menu. Bruges på auktioner. Gæster kan dele links, men skal have en profil for at dele i feedet.
+// og telefonens del-menu. Bruges på auktioner og artikler. Gæster kan dele links, men skal have en profil for at dele i feedet.
 
 "use client";
 
@@ -27,6 +27,7 @@ export default function ShareMenu({
   viewerId,
   feed,
   placeholder = "Skriv noget (valgfrit)",
+  leading,
 }: {
   path: string;
   title: string;
@@ -34,6 +35,8 @@ export default function ShareMenu({
   // Hvad der deles i feedet. null = kun links (fx en afsluttet auktion).
   feed: { column: "shared_auction_id" | "shared_article_id"; id: string } | null;
   placeholder?: string;
+  // Knapper der står foran Del i samme række (fx Nyttig og Gem)
+  leading?: React.ReactNode;
 }) {
   const router = useRouter();
   const [menu, setMenu] = useState(false);
@@ -107,6 +110,7 @@ export default function ShareMenu({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
+        {leading}
         <button
           type="button"
           onClick={() => {
@@ -143,7 +147,7 @@ export default function ShareMenu({
             <FacebookIcon className="h-4 w-4 text-[#1877F2]" /> Facebook
           </button>
           <button type="button" onClick={shareToGroup} className={option}>
-            <Users className="h-4 w-4 text-[#1877F2]" aria-hidden /> Facebook-gruppe
+            <Users className="h-4 w-4 text-[#1877F2]" aria-hidden /> FB-gruppe
           </button>
           {isMobile && (
             <a href={`fb-messenger://share/?link=${encodeURIComponent(url())}`} onClick={() => setMenu(false)} className={option}>
@@ -167,7 +171,7 @@ export default function ShareMenu({
           <div className="flex-1">
             <p className="font-semibold">Sådan kommer den i en gruppe</p>
             <ol className="mt-1 list-decimal space-y-0.5 pl-5">
-              <li>Tryk Del i Facebooks vindue. Så kommer auktionen på din væg.</li>
+              <li>Tryk Del i Facebooks vindue. Så kommer den på din væg.</li>
               <li>
                 Gå til opslaget på{" "}
                 <a href="https://www.facebook.com/me" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#1877F2] underline">
