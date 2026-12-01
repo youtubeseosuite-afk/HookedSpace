@@ -1,5 +1,5 @@
 // src/app/admin/fiskeskole/ai-actions.ts
-// OPDATERET (AI skriver et udkast ud fra et oplæg). AI-hjælp i artikel-editoren (kun admins). Kalder Claude på serveren med ANTHROPIC_API_KEY (må aldrig starte med NEXT_PUBLIC_).
+// OPDATERET (tidsgrænse på AI-kald og tydelige fejlbeskeder). AI-hjælp i artikel-editoren (kun admins). Kalder Claude på serveren med ANTHROPIC_API_KEY (må aldrig starte med NEXT_PUBLIC_).
 // Lavt token-forbrug: billigste model (kan ændres med ANTHROPIC_MODEL), kun den nødvendige tekst sendes (forkortet),
 // korte svar (max_tokens) og ét kald pr. tryk. Hvert svar fortæller, hvor mange tokens det brugte.
 
@@ -40,11 +40,25 @@ async function callClaude(
       headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
       body: JSON.stringify({ model, max_tokens: maxTokens, system, messages: [{ role: "user", content: user }] }),
       cache: "no-store",
+      // Aldrig vente i det uendelige: korte kald 60 sek., udkast 240 sek.
+      signal: AbortSignal.timeout(maxTokens > 1000 ? 240_000 : 60_000),
     });
-    const json = await res.json();
+    const json = await res.json().catch(() => null);
     if (!res.ok) {
-      console.error("Claude", res.status, json?.error);
-      return { error: res.status === 401 ? "API-nøglen virker ikke." : res.status === 429 ? "For mange kald lige nu. Prøv igen om lidt." : "AI'en svarede ikke. Prøv igen." };
+      const detail = json?.error?.message ? ` (${String(json.error.message).slice(0, 160)})` : "";
+      console.error("Claude", res.status, model, json?.error);
+      return {
+        error:
+          res.status === 401
+            ? "API-nøglen virker ikke. Tjek ANTHROPIC_API_KEY i Vercel."
+            : res.status === 404
+              ? `Modellen "${model}" findes ikke. Sæt ANTHROPIC_MODEL i Vercel til et gyldigt modelnavn.${detail}`
+              : res.status === 429
+                ? "For mange kald lige nu. Prøv igen om lidt."
+                : res.status === 529 || res.status === 503
+                  ? "AI'en er overbelastet lige nu. Prøv igen om lidt."
+                  : `AI'en svarede med fejl ${res.status}.${detail}`,
+      };
     }
     const text = (json.content ?? []).map((c: { type: string; text?: string }) => (c.type === "text" ? c.text : "")).join("");
     return {
@@ -54,7 +68,8 @@ async function callClaude(
     };
   } catch (e) {
     console.error("Claude", e);
-    return { error: "Kunne ikke nå AI'en. Prøv igen." };
+    const name = (e as Error)?.name;
+    return { error: name === "TimeoutError" || name === "AbortError" ? "AI'en svarede ikke i tide. Prøv igen." : "Kunne ikke nå AI'en. Prøv igen." };
   }
 }
 
