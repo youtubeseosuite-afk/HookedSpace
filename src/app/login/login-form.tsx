@@ -1,5 +1,5 @@
 // src/app/login/login-form.tsx
-// OPDATERET (viser den rigtige fejl ved mislykket Google-login). Login-formular: log ind / opret profil med email og adgangskode, eller med Google.
+// OPDATERET (ukendte fejl vises med Supabases egen tekst, så de kan findes). Login-formular: log ind / opret profil med email og adgangskode, eller med Google.
 
 "use client";
 
@@ -18,7 +18,12 @@ function translateError(message: string): string {
   if (m.includes("banned")) return "Din profil er bortvist fra FiskoMan. Kontakt os, hvis du mener, det er en fejl.";
   if (m.includes("rate limit")) return "For mange forsøg. Vent lidt og prøv igen.";
   if (m.includes("valid email") || m.includes("invalid format")) return "Skriv en gyldig email.";
-  return "Noget gik galt. Prøv igen.";
+  if (m.includes("signups not allowed") || m.includes("signup is disabled"))
+    return "Det er ikke muligt at oprette nye profiler lige nu. (Signups er slået fra i Supabase.)";
+  if (m.includes("database error saving new user")) return "Profilen kunne ikke oprettes på grund af en fejl i databasen. (Database error saving new user)";
+  if (m.includes("error sending confirmation")) return "Bekræftelsesmailen kunne ikke sendes. Prøv igen om lidt. (Error sending confirmation email)";
+  // Ukendt fejl: vis Supabases tekst, så den kan findes
+  return `Noget gik galt. Prøv igen. (${message.slice(0, 200)})`;
 }
 
 export default function LoginForm({
