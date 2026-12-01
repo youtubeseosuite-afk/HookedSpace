@@ -10,6 +10,9 @@ import ArticleEditor, { type EditorArticle } from "../article-editor";
 import { articlePath } from "@/lib/article-options";
 import type { LinkTarget } from "@/lib/seo-check";
 
+// AI-udkast kan tage op til et minut
+export const maxDuration = 300;
+
 export const metadata: Metadata = { title: "Redigér artikel" };
 
 // Udgivne artikler til forslag om interne links
