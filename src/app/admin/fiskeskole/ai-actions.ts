@@ -1,5 +1,5 @@
 // src/app/admin/fiskeskole/ai-actions.ts
-// OPDATERET (tidsgrænse på AI-kald og tydelige fejlbeskeder). AI-hjælp i artikel-editoren (kun admins). Kalder Claude på serveren med ANTHROPIC_API_KEY (må aldrig starte med NEXT_PUBLIC_).
+// OPDATERET (SEO-felter via tool use, så svaret altid er gyldigt JSON). AI-hjælp i artikel-editoren (kun admins). Kalder Claude på serveren med ANTHROPIC_API_KEY (må aldrig starte med NEXT_PUBLIC_).
 // Lavt token-forbrug: billigste model (kan ændres med ANTHROPIC_MODEL), kun den nødvendige tekst sendes (forkortet),
 // korte svar (max_tokens) og ét kald pr. tryk. Hvert svar fortæller, hvor mange tokens det brugte.
 
@@ -30,15 +30,23 @@ async function callClaude(
   system: string,
   user: string,
   maxTokens: number,
-  model = MODEL
-): Promise<{ text: string; usage: AiUsage; cut: boolean } | { error: string }> {
+  model = MODEL,
+  // Tvinger svaret ind i et fast format (gyldigt JSON) i stedet for fri tekst
+  tool?: { name: string; description: string; input_schema: Record<string, unknown> }
+): Promise<{ text: string; toolInput: unknown; usage: AiUsage; cut: boolean } | { error: string }> {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) return { error: "ANTHROPIC_API_KEY mangler i Vercel." };
   try {
     const res = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model, max_tokens: maxTokens, system, messages: [{ role: "user", content: user }] }),
+      body: JSON.stringify({
+        model,
+        max_tokens: maxTokens,
+        system,
+        messages: [{ role: "user", content: user }],
+        ...(tool ? { tools: [tool], tool_choice: { type: "tool", name: tool.name } } : {}),
+      }),
       cache: "no-store",
       // Aldrig vente i det uendelige: korte kald 60 sek., udkast 240 sek.
       signal: AbortSignal.timeout(maxTokens > 1000 ? 240_000 : 60_000),
@@ -60,9 +68,12 @@ async function callClaude(
                   : `AI'en svarede med fejl ${res.status}.${detail}`,
       };
     }
-    const text = (json.content ?? []).map((c: { type: string; text?: string }) => (c.type === "text" ? c.text : "")).join("");
+    const blocks = (json.content ?? []) as { type: string; text?: string; input?: unknown }[];
+    const text = blocks.map((c) => (c.type === "text" ? c.text : "")).join("");
+    const toolInput = blocks.find((c) => c.type === "tool_use")?.input ?? null;
     return {
       text,
+      toolInput,
       usage: { input: json.usage?.input_tokens ?? 0, output: json.usage?.output_tokens ?? 0 },
       cut: json.stop_reason === "max_tokens",
     };
@@ -108,15 +119,25 @@ export async function aiSeoFields(input: {
   if (input.body.trim().length < 200) return { ok: false, error: "Skriv lidt mere af artiklen først (mindst et par afsnit)." };
 
   const system = `${STYLE}
-Du laver SEO-felter til en artikel. Svar KUN med ét JSON-objekt med disse felter:
-{"seo_title": "30-60 tegn, fokusordet tidligt, uden sidenavn",
-"seo_description": "120-155 tegn, fokusordet med, slut med en grund til at klikke",
-"slug": "kort adresse med små bogstaver og bindestreger, æ=ae ø=oe å=aa, fokusordet med",
-"teaser": "1-2 sætninger, højst 250 tegn",
-"tags": ["3-8 korte tags med små bogstaver"],
-"species": ["kun navne fra listen over arter, som artiklen handler om"],
-"level": "begynder, oevet, erfaren eller tom",
-"cover_alt": "kort beskrivelse af et passende forsidebillede, højst 120 tegn"}`;
+Du laver SEO-felter til en artikel og gemmer dem med værktøjet save_seo.`;
+  const tool = {
+    name: "save_seo",
+    description: "Gem SEO-felterne for artiklen.",
+    input_schema: {
+      type: "object",
+      properties: {
+        seo_title: { type: "string", description: "30-60 tegn, fokusordet tidligt, uden sidenavn" },
+        seo_description: { type: "string", description: "120-155 tegn, fokusordet med, slut med en grund til at klikke" },
+        slug: { type: "string", description: "kort adresse, små bogstaver og bindestreger, æ=ae ø=oe å=aa, fokusordet med" },
+        teaser: { type: "string", description: "1-2 sætninger, højst 250 tegn" },
+        tags: { type: "array", items: { type: "string" }, description: "3-8 korte tags med små bogstaver" },
+        species: { type: "array", items: { type: "string" }, description: "kun navne fra listen over arter, som artiklen handler om" },
+        level: { type: "string", enum: ["begynder", "oevet", "erfaren", ""] },
+        cover_alt: { type: "string", description: "kort beskrivelse af et passende forsidebillede, højst 120 tegn" },
+      },
+      required: ["seo_title", "seo_description", "slug", "teaser", "tags", "species", "level", "cover_alt"],
+    },
+  };
 
   const user = `Fokusord: ${input.focus || "(ikke valgt, vælg selv det bedste)"}
 Kategori: ${input.category || "ukendt"}
@@ -126,10 +147,13 @@ Arter at vælge mellem: ${input.speciesNames.join(", ")}
 Artikel:
 ${compact(input.body)}`;
 
-  const r = await callClaude(system, user, 500);
+  const r = await callClaude(system, user, 900, MODEL, tool);
   if ("error" in r) return { ok: false, error: r.error };
-  const data = parseJson<SeoFields>(r.text);
-  if (!data) return { ok: false, error: "AI'ens svar kunne ikke læses. Prøv igen." };
+  const data = (r.toolInput as SeoFields | null) ?? parseJson<SeoFields>(r.text);
+  if (!data || typeof data !== "object") {
+    console.error("Claude SEO: uventet svar", r.cut ? "(afbrudt)" : "", r.text.slice(0, 500));
+    return { ok: false, error: r.cut ? "AI'ens svar blev afbrudt. Prøv igen." : "AI'ens svar kunne ikke læses. Prøv igen." };
+  }
   return { ok: true, data, usage: r.usage };
 }
 
