@@ -1,5 +1,5 @@
 // src/app/admin/fiskeskole/article-editor.tsx
-// OPDATERET (AI skriver et udkast ud fra et oplæg). Har også fokusord, SEO-tjek, forslag til interne links og AI-hjælp til SEO-felter og spørgsmål/svar.
+// OPDATERET (AI-knapperne stopper altid og viser fejlen, hvis kaldet fejler). Har også fokusord, SEO-tjek, forslag til interne links og AI-hjælp til SEO-felter og spørgsmål/svar.
 // Admin: skriv og redigér en artikel til Fiskeskolen. Markdown-editor med værktøjslinje og live forhåndsvisning,
 // billeder (forside og i teksten), kategori, niveau, arter, tags, SEO-felter med Google-forhåndsvisning,
 // og Gem kladde / Udgiv / Planlæg.
@@ -336,12 +336,22 @@ export default function ArticleEditor({
   );
 
   // ---------- AI (kun når der trykkes) ----------
+  // Kalder en AI-handling. Fejler serveren (fx tidsgrænse eller netværk), kommer der en fejl i stedet for en evig spinner.
+  async function safe<T>(fn: () => Promise<T>): Promise<T | { ok: false; error: string }> {
+    try {
+      return await fn();
+    } catch (e) {
+      console.error(e);
+      return { ok: false, error: "Forbindelsen til serveren fejlede eller tog for lang tid. Prøv igen." };
+    }
+  }
+
   const usageText = (u: AiUsage) => `${(u.input + u.output).toLocaleString("da-DK")} tokens`;
 
   async function runAiSeo() {
     setAi("seo");
     setAiNote(null);
-    const r = await aiSeoFields({ title, focus, category, body, speciesNames: species.map((x) => x.name) });
+    const r = await safe(() => aiSeoFields({ title, focus, category, body, speciesNames: species.map((x) => x.name) }));
     setAi(null);
     if (!r.ok) return setAiNote({ ok: false, text: r.error });
     const d = r.data;
@@ -366,7 +376,7 @@ export default function ArticleEditor({
     if (/^##\s+(Spørgsmål og svar|FAQ)/im.test(body) && !window.confirm("Artiklen har allerede spørgsmål og svar. Lav nye nederst alligevel?")) return;
     setAi("faq");
     setAiNote(null);
-    const r = await aiFaq({ title, focus, body });
+    const r = await safe(() => aiFaq({ title, focus, body }));
     setAi(null);
     if (!r.ok) return setAiNote({ ok: false, text: r.error });
     setBody((b) => `${b.trimEnd()}\n\n${r.data.trim()}\n`);
@@ -377,7 +387,7 @@ export default function ArticleEditor({
     if (body.trim() && !window.confirm("Udkastet erstatter teksten i editoren. Fortsæt?")) return;
     setAi("draft");
     setDraftNote(null);
-    const r = await aiDraft({
+    const r = await safe(() => aiDraft({
       title,
       focus,
       categoryLabel: ARTICLE_CATEGORIES.find((c) => c.key === category)?.label ?? "",
@@ -386,7 +396,7 @@ export default function ArticleEditor({
       notes,
       length: draftLength,
       links: linkTargets.filter((t) => t.id !== id && (!category || t.category === category)).map((t) => ({ title: t.title, path: t.path })),
-    });
+    }));
     setAi(null);
     if (!r.ok) return setDraftNote({ ok: false, text: r.error });
     setBody(r.data.body);
