@@ -1,5 +1,5 @@
 // src/app/(app)/auktioner/[id]/page.tsx
-// OPDATERET (del auktionen i feedet, på Facebook, i Messenger og som link). Én auktion på GrejAuktionen: billeder, beskrivelse, pris der opdateres live, budhistorik
+// OPDATERET (færdig tekst til deling i Facebook-grupper). Én auktion på GrejAuktionen: billeder, beskrivelse, pris der opdateres live, budhistorik
 // (navne skjult) og sælgeren med Flex og bedømmelser. Kan ses af alle, også gæster.
 
 import type { Metadata } from "next";
@@ -210,6 +210,17 @@ export default async function AuctionPage({ params }: { params: Promise<Params> 
             viewerId={userId}
             feed={a.status === "active" && !ended ? { column: "shared_auction_id", id: a.id } : null}
             placeholder={isSeller ? "Fortæl om grejet (valgfrit)" : "Skriv hvem den passer til (valgfrit)"}
+            groupText={
+              a.status === "active" && !ended
+                ? [
+                    `🎣 ${isSeller ? "Jeg sælger" : "Til salg"} på GrejAuktionen: ${a.title}`,
+                    `${conditionLabel(a.condition)} · ${a.bid_count > 0 ? `Bud lige nu: ${kr(a.current_price ?? a.start_price)}` : `Startpris: ${kr(a.start_price)}`}${
+                      buyNowOpen ? ` · Køb nu: ${kr(a.buy_now_price)}` : ""
+                    }`,
+                    `Slutter ${dkDateTime(a.ends_at)}${a.city ? ` · ${a.city}` : ""}${a.can_ship ? " · Kan sendes" : ""}`,
+                  ].join("\n")
+                : `${a.title} på GrejAuktionen`
+            }
           />
 
           {isSeller && (
