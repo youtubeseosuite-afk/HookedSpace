@@ -362,8 +362,8 @@ export default function ArticleEditor({
       setSlugTouched(true);
     }
     if (d.teaser && !teaser.trim()) setTeaser(d.teaser.slice(0, 300));
-    if (d.tags?.length && !tags.trim()) setTags(d.tags.slice(0, 10).join(", "));
-    if (d.species?.length && speciesIds.length === 0) {
+    if (Array.isArray(d.tags) && d.tags.length && !tags.trim()) setTags(d.tags.slice(0, 10).join(", "));
+    if (Array.isArray(d.species) && d.species.length && speciesIds.length === 0) {
       const ids = species.filter((x) => d.species.some((n) => n.toLowerCase() === x.name.toLowerCase())).map((x) => x.id);
       if (ids.length) setSpeciesIds(ids);
     }
