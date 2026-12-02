@@ -1,7 +1,8 @@
 // src/app/p/[id]/opengraph-image.tsx
-// OPDATERET (bruger de fælles byggeklodser i src/lib/og.tsx). Delings-billede (1200×630) til et opslag.
+// OPDATERET (alt indhold centreret, så det tåler, at Facebook-appen beskærer til en firkant). Delings-billede (1200×630) til et opslag.
 // Fangst: fotoet i fuld størrelse med art, vægt, længde og mærker (PR, ny art, genudsat) + FiskoMan-logo.
 // Opslag uden fangst: teksten fra opslaget. Uden billede: mørkeblå baggrund. Private opslag: et neutralt FiskoMan-kort.
+// Vigtigt indhold holdes inden for den midterste firkant (ca. 600 px bred).
 
 import { ImageResponse } from "next/og";
 import { getPostById } from "@/lib/posts";
@@ -11,6 +12,8 @@ export const runtime = "nodejs";
 export const alt = "Opslag på FiskoMan";
 export const size = OG_SIZE;
 export const contentType = "image/png";
+
+const SAFE = 600; // Bredden der altid er synlig
 
 const kg = (n: number) => `${n.toLocaleString("da-DK", { maximumFractionDigits: 2 })} kg`;
 
@@ -28,16 +31,16 @@ export default async function Image({ params }: { params: Promise<{ id: string }
             flexDirection: "column",
             alignItems: "center",
             justifyContent: "center",
-            gap: 28,
+            gap: 24,
             width: "100%",
             height: "100%",
             background: OG_DEEP,
             color: "#ffffff",
           }}
         >
-          <OgLogo size={140} />
-          <div style={{ display: "flex", fontSize: 64 }}>FiskoMan</div>
-          <div style={{ display: "flex", fontSize: 32, color: "#a9c6ac" }}>Det sociale netværk for lystfiskere</div>
+          <OgLogo size={130} />
+          <div style={{ display: "flex", fontSize: 60 }}>FiskoMan</div>
+          <div style={{ display: "flex", fontSize: 30, color: "#a9c6ac" }}>Det sociale netværk for lystfiskere</div>
         </div>
       ),
       size
@@ -58,19 +61,31 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   if (post.released) chips.push({ text: "Genudsat" });
 
   const headline = post.species?.name ?? null;
-  const text = headline ? "" : ogSnippet(post.body, photo ? 110 : 180);
+  const text = headline ? "" : ogSnippet(post.body, photo ? 90 : 150);
+  const shortName = name.length > 22 ? `${name.slice(0, 21)}…` : name;
 
   return new ImageResponse(
     (
-      <div style={{ display: "flex", position: "relative", width: "100%", height: "100%", background: OG_DEEP, color: "#ffffff" }}>
-        {photo ? (
+      <div
+        style={{
+          display: "flex",
+          position: "relative",
+          flexDirection: "column",
+          alignItems: "center",
+          width: "100%",
+          height: "100%",
+          background: OG_DEEP,
+          color: "#ffffff",
+        }}
+      >
+        {photo && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={photo} alt="" width={size.width} height={size.height} style={{ position: "absolute", top: 0, left: 0 }} />
-        ) : (
-          <OgWatermark style={{ right: -80, top: 5 }} />
         )}
+        {!photo && <OgWatermark size={520} style={{ left: -190, top: 55, opacity: 0.06 }} />}
+        {!photo && <OgWatermark size={520} style={{ right: -190, top: 55, opacity: 0.06 }} />}
 
-        {/* Mørk toning nederst, så teksten kan læses oven på fotoet */}
+        {/* Mørk toning øverst og nederst, så teksten kan læses oven på fotoet */}
         {photo && (
           <div
             style={{
@@ -81,23 +96,36 @@ export default async function Image({ params }: { params: Promise<{ id: string }
               bottom: 0,
               display: "flex",
               background:
-                "linear-gradient(180deg, rgba(6,20,27,0.35) 0%, rgba(6,20,27,0) 30%, rgba(6,20,27,0.15) 50%, rgba(6,20,27,0.92) 100%)",
+                "linear-gradient(180deg, rgba(6,20,27,0.55) 0%, rgba(6,20,27,0) 22%, rgba(6,20,27,0) 42%, rgba(6,20,27,0.94) 100%)",
             }}
           />
         )}
 
-        {/* Logo øverst til venstre */}
-        <div style={{ position: "absolute", top: 36, left: 44, display: "flex", alignItems: "center", gap: 16 }}>
-          <OgLogo size={56} />
-          <div style={{ display: "flex", fontSize: 34 }}>FiskoMan</div>
+        {/* Logo øverst i midten */}
+        <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 30 }}>
+          <OgLogo size={48} />
+          <div style={{ display: "flex", fontSize: 30 }}>FiskoMan</div>
         </div>
 
-        {/* Indhold nederst */}
-        <div style={{ position: "absolute", left: 44, right: 44, bottom: 40, display: "flex", flexDirection: "column", gap: 20 }}>
-          {headline && <div style={{ display: "flex", fontSize: 84, lineHeight: 1 }}>{headline}</div>}
-          {text && <div style={{ display: "flex", fontSize: photo ? 40 : 52, lineHeight: 1.25 }}>{text}</div>}
+        {/* Indhold centreret nederst (eller i midten, hvis der ikke er foto) */}
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: 18,
+            width: SAFE,
+            marginTop: "auto",
+            marginBottom: photo ? 38 : "auto",
+            textAlign: "center",
+          }}
+        >
+          {headline && <div style={{ display: "flex", fontSize: 80, lineHeight: 1 }}>{headline}</div>}
+          {text && (
+            <div style={{ display: "flex", justifyContent: "center", fontSize: photo ? 36 : 44, lineHeight: 1.25 }}>{text}</div>
+          )}
           {chips.length > 0 && (
-            <div style={{ display: "flex", gap: 12 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 10 }}>
               {chips.map((c) => (
                 <OgChip key={c.text} accent={c.accent}>
                   {c.text}
@@ -105,9 +133,9 @@ export default async function Image({ params }: { params: Promise<{ id: string }
               ))}
             </div>
           )}
-          <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 4 }}>
-            <OgAvatar src={avatar} name={name} />
-            <div style={{ display: "flex", fontSize: 30, color: "#e6ecea" }}>{name}</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 2 }}>
+            <OgAvatar src={avatar} name={name} size={48} />
+            <div style={{ display: "flex", fontSize: 28, color: "#e6ecea" }}>{shortName}</div>
           </div>
         </div>
       </div>
