@@ -1,5 +1,5 @@
 // src/components/app-shell.tsx
-// OPDATERET (Log ud tilbage i menuen. Desktop: Beskeder og Notifikationer flyttet fra sidebaren til en topbjælke med Ny Post og profilbillede). Gæster får samme menu; punkter der kræver profil åbner opret-profil-boksen. App-rammen: smal sidebar på tablet/desktop (ikoner, tekst ved hover) og topbar med burger-menu på mobil.
+// OPDATERET (navn og profilbillede fjernet fra sidebaren – de ligger i topbjælken). Desktop: Beskeder, Notifikationer, Ny Post og profilbillede i topbjælken; Log ud nederst i sidebaren. Gæster får samme menu; punkter der kræver profil åbner opret-profil-boksen. App-rammen: smal sidebar på tablet/desktop (ikoner, tekst ved hover) og topbar med burger-menu på mobil.
 
 "use client";
 
@@ -329,12 +329,6 @@ export default function AppShell({
           </div>
         ) : (
           <div className="border-t border-deep-800 px-2 py-3">
-            <div className="flex h-11 items-center px-2">
-              <span className="group-hover:hidden">
-                <Avatar name={displayName} url={avatarUrl} />
-              </span>
-              <span className="sr-only truncate text-sm group-hover:not-sr-only">{displayName}</span>
-            </div>
             <form action="/auth/signout" method="post">
               <button
                 type="submit"
