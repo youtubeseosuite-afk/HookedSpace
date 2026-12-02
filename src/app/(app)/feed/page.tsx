@@ -1,5 +1,5 @@
 // src/app/(app)/feed/page.tsx
-// OPDATERET (kort med "Inviter venner" efter 3. opslag). Gæster ser de 15 nyeste offentlige opslag.
+// OPDATERET (pop-up "Inviter dine fiskemakkere" efter brugerens første opslag – ?foerste=1). Gæster ser de 15 nyeste offentlige opslag.
 // Faner for medlemmer: "Nyeste" i tidsrækkefølge, og "Anbefalet" sorteret af algoritmen.
 // Anbefalet: venner, dit område, dine grupper og aktivitet vægtes sammen med alder (se supabase/012_feed_ranking.sql).
 
@@ -12,7 +12,7 @@ import { getFeedPosts, getPosts, getRankedFeed } from "@/lib/posts";
 import { LogoBadge } from "@/components/logo";
 import PostCard from "@/components/post-card";
 import ChallengeCard from "@/components/challenge-card";
-import { InviteFeedCard } from "@/components/invite-cta";
+import { FirstPostInvite, InviteFeedCard } from "@/components/invite-cta";
 
 export const metadata: Metadata = {
   title: "Feed",
@@ -86,13 +86,13 @@ async function GuestFeed() {
 export default async function FeedPage({
   searchParams,
 }: {
-  searchParams: Promise<{ foer?: string; sortering?: string; side?: string }>;
+  searchParams: Promise<{ foer?: string; sortering?: string; side?: string; foerste?: string }>;
 }) {
   const { userId } = await getCurrentProfile();
   if (!userId) return <GuestFeed />;
 
   const profile = await requireProfile();
-  const { foer, sortering, side } = await searchParams;
+  const { foer, sortering, side, foerste } = await searchParams;
   const mode: "anbefalet" | "nyeste" = sortering === "anbefalet" ? "anbefalet" : "nyeste";
   const before = foer && !Number.isNaN(Date.parse(foer)) ? foer : undefined;
   const page = Math.max(0, Math.min(50, Number.parseInt(side ?? "0", 10) || 0));
@@ -119,6 +119,8 @@ export default async function FeedPage({
 
   return (
     <main className="mx-auto max-w-2xl space-y-4 px-4 py-6 sm:py-8">
+      {foerste === "1" && <FirstPostInvite username={profile.username} firstName={firstName} />}
+
       {/* Faner */}
       <nav className="flex gap-1 rounded-xl bg-white p-1 shadow-sm ring-1 ring-mist-100" aria-label="Sortering">
         <Link href="/feed" aria-current={mode === "nyeste" ? "page" : undefined} className={tabClass(mode === "nyeste")}>
