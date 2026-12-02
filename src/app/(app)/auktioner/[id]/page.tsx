@@ -1,5 +1,5 @@
 // src/app/(app)/auktioner/[id]/page.tsx
-// OPDATERET (del i Facebook-gruppe via Facebooks eget del-vindue). Én auktion på GrejAuktionen: billeder, beskrivelse, pris der opdateres live, budhistorik
+// OPDATERET (delings-billedet laves nu af opengraph-image.tsx med pris, bud og slut-tid). Én auktion på GrejAuktionen: billeder, beskrivelse, pris der opdateres live, budhistorik
 // (navne skjult) og sælgeren med Flex og bedømmelser. Kan ses af alle, også gæster.
 
 import type { Metadata } from "next";
@@ -38,9 +38,8 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
       type: "website",
       siteName: "FiskoMan",
       url: `/auktioner/${a.id}`,
-      images: a.images[0] ? [{ url: a.images[0].url, width: a.images[0].width ?? undefined, height: a.images[0].height ?? undefined }] : undefined,
     },
-    twitter: { card: a.images[0] ? "summary_large_image" : "summary", title: a.title, description },
+    twitter: { card: "summary_large_image", title: a.title, description },
   };
 }
 
