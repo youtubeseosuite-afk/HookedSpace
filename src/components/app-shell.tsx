@@ -1,5 +1,5 @@
 // src/components/app-shell.tsx
-// OPDATERET (Beskeder i menuen med tal for ulæste samtaler). Gæster får samme menu; punkter der kræver profil åbner opret-profil-boksen. App-rammen: smal sidebar på tablet/desktop (ikoner, tekst ved hover) og topbar med burger-menu på mobil.
+// OPDATERET (Log ud og Indstillinger fjernet fra menuen – de ligger på profilen og i Indstillinger). Gæster får samme menu; punkter der kræver profil åbner opret-profil-boksen. App-rammen: smal sidebar på tablet/desktop (ikoner, tekst ved hover) og topbar med burger-menu på mobil.
 
 "use client";
 
@@ -13,8 +13,6 @@ import {
   Search,
   User,
   Users,
-  Settings,
-  LogOut,
   Menu,
   X,
   Bell,
@@ -164,7 +162,6 @@ export default function AppShell({
         { href: "/fiskeskole", label: "Fiskeskolen", icon: GraduationCap },
         { href: "/opdag", label: "Find fiskere", icon: Search },
         { href: `/u/${username}`, label: "Min profil", icon: User },
-        { href: "/indstillinger", label: "Indstillinger", icon: Settings },
         { href: "/faq", label: "FAQ", icon: HelpCircle },
       ];
 
@@ -250,21 +247,11 @@ export default function AppShell({
                 <Badge count={badge ?? 0} className="ml-auto" />
               </Link>
             ))}
-            {guest ? (
+            {guest && (
               <Link href="/login" className="flex items-center gap-3 rounded-lg px-3 py-3 text-base text-mist-100 hover:bg-deep-800">
                 <LogIn className="h-5 w-5" aria-hidden />
                 Log ind
               </Link>
-            ) : (
-              <form action="/auth/signout" method="post">
-                <button
-                  type="submit"
-                  className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-base text-mist-100 hover:bg-deep-800"
-                >
-                  <LogOut className="h-5 w-5" aria-hidden />
-                  Log ud
-                </button>
-              </form>
             )}
           </nav>
         )}
@@ -331,16 +318,6 @@ export default function AppShell({
               </span>
               <span className="sr-only truncate text-sm group-hover:not-sr-only">{displayName}</span>
             </div>
-            <form action="/auth/signout" method="post">
-              <button
-                type="submit"
-                title="Log ud"
-                className="flex h-11 w-full items-center rounded-lg px-3 text-mist-100 hover:bg-deep-800"
-              >
-                <LogOut className="h-6 w-6 shrink-0 group-hover:hidden" aria-hidden />
-                <span className="sr-only whitespace-nowrap text-sm font-medium group-hover:not-sr-only">Log ud</span>
-              </button>
-            </form>
           </div>
         )}
       </aside>
