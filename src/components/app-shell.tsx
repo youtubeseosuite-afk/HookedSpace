@@ -1,5 +1,5 @@
 // src/components/app-shell.tsx
-// OPDATERET (knappen "Installer FiskoMan" i menuen). Gæster får samme menu; punkter der kræver profil åbner opret-profil-boksen. App-rammen: smal sidebar på tablet/desktop (ikoner, tekst ved hover) og topbar med burger-menu på mobil.
+// OPDATERET (Log ud tilbage i menuen. Desktop: Beskeder og Notifikationer flyttet fra sidebaren til en topbjælke med Ny Post og profilbillede). Gæster får samme menu; punkter der kræver profil åbner opret-profil-boksen. App-rammen: smal sidebar på tablet/desktop (ikoner, tekst ved hover) og topbar med burger-menu på mobil.
 
 "use client";
 
@@ -13,6 +13,7 @@ import {
   Search,
   User,
   Users,
+  LogOut,
   Menu,
   X,
   Bell,
@@ -166,6 +167,9 @@ export default function AppShell({
         { href: "/faq", label: "FAQ", icon: HelpCircle },
       ];
 
+  // Desktop-sidebaren: Beskeder og Notifikationer ligger i topbjælken i stedet (gæster beholder Beskeder som "opret profil"-knap)
+  const sideNav = guest ? nav : nav.filter((i) => i.href !== "/beskeder" && i.href !== NOTIFICATIONS_PATH);
+
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(href + "/") || (href === "/grupper" && pathname.startsWith("/g/"));
 
@@ -249,11 +253,21 @@ export default function AppShell({
               </Link>
             ))}
             <InstallAppButton variant="mobile" />
-            {guest && (
+            {guest ? (
               <Link href="/login" className="flex items-center gap-3 rounded-lg px-3 py-3 text-base text-mist-100 hover:bg-deep-800">
                 <LogIn className="h-5 w-5" aria-hidden />
                 Log ind
               </Link>
+            ) : (
+              <form action="/auth/signout" method="post">
+                <button
+                  type="submit"
+                  className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-base text-mist-100 hover:bg-deep-800"
+                >
+                  <LogOut className="h-5 w-5" aria-hidden />
+                  Log ud
+                </button>
+              </form>
             )}
           </nav>
         )}
@@ -270,7 +284,7 @@ export default function AppShell({
         </Link>
 
         <nav className="flex flex-1 flex-col gap-1 px-2 py-2">
-          {nav.map(({ href, label, icon: Icon, badge, join }) => (
+          {sideNav.map(({ href, label, icon: Icon, badge, join }) => (
             <Link
               key={href}
               href={href}
@@ -321,13 +335,68 @@ export default function AppShell({
               </span>
               <span className="sr-only truncate text-sm group-hover:not-sr-only">{displayName}</span>
             </div>
+            <form action="/auth/signout" method="post">
+              <button
+                type="submit"
+                title="Log ud"
+                className="flex h-11 w-full items-center rounded-lg px-3 text-mist-100 hover:bg-deep-800"
+              >
+                <LogOut className="h-6 w-6 shrink-0 group-hover:hidden" aria-hidden />
+                <span className="sr-only whitespace-nowrap text-sm font-medium group-hover:not-sr-only">Log ud</span>
+              </button>
+            </form>
           </div>
         )}
       </aside>
 
+      {/* ---------- Tablet/desktop: topbjælke (kun for brugere) ---------- */}
+      {!guest && (
+        <header className="fixed left-16 right-0 top-0 z-40 hidden h-14 items-center justify-end gap-1 border-b border-mist-100 bg-white/95 px-4 backdrop-blur md:flex">
+          <Link
+            href="/post/ny"
+            className="mr-2 flex items-center gap-2 rounded-lg bg-lure-400 px-3 py-1.5 text-sm font-bold text-deep-950 hover:bg-lure-500"
+          >
+            <PlusCircle className="h-4 w-4" aria-hidden />
+            Ny Post
+          </Link>
+          <Link
+            href="/beskeder"
+            title="Beskeder"
+            aria-label={unreadMsgs > 0 ? `Beskeder, ${unreadMsgs} ulæste` : "Beskeder"}
+            className={`relative flex h-10 w-10 items-center justify-center rounded-full ${
+              isActive("/beskeder") ? "bg-deep-900 text-lure-400" : "text-deep-900 hover:bg-mist-100"
+            }`}
+          >
+            <MessageCircle className="h-6 w-6" aria-hidden />
+            <Badge count={unreadMsgs} className="absolute -right-0.5 -top-0.5" />
+          </Link>
+          <Link
+            href={NOTIFICATIONS_PATH}
+            title="Notifikationer"
+            aria-label={unread > 0 ? `Notifikationer, ${unread} ulæste` : "Notifikationer"}
+            className={`relative flex h-10 w-10 items-center justify-center rounded-full ${
+              isActive(NOTIFICATIONS_PATH) ? "bg-deep-900 text-lure-400" : "text-deep-900 hover:bg-mist-100"
+            }`}
+          >
+            <Bell className="h-6 w-6" aria-hidden />
+            <Badge count={unread} className="absolute -right-0.5 -top-0.5" />
+          </Link>
+          <Link
+            href={`/u/${username}`}
+            title="Min profil"
+            aria-label="Min profil"
+            className="ml-1 rounded-full ring-2 ring-transparent hover:ring-lure-400"
+          >
+            <Avatar name={displayName} url={avatarUrl} />
+          </Link>
+        </header>
+      )}
+
       {/* ---------- Indhold ---------- */}
-      <div className={`md:pl-16 ${guest ? "pb-24" : ""}`}>
-        <RightRail rail={rightRail}>{children}</RightRail>
+      <div className={`md:pl-16 ${guest ? "pb-24" : "md:pt-14"}`}>
+        <RightRail rail={rightRail} topOffset={!guest}>
+          {children}
+        </RightRail>
       </div>
 
       {guest && (
