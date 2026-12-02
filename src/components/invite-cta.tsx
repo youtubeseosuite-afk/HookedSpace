@@ -1,13 +1,15 @@
 // src/components/invite-cta.tsx
-// NY FIL. Små "Inviter venner"-opfordringer, der bruger dit personlige link (fiskoman.dk/i/brugernavn).
+// OPDATERET (pop-up efter første opslag). Små "Inviter venner"-opfordringer, der bruger dit personlige link (fiskoman.dk/i/brugernavn).
 //   * useInviteShare(): åbner telefonens del-menu (Messenger, SMS osv.) eller kopierer linket på computer.
 //   * InviteFeedCard: kort i feedet. Kan lukkes og vises så først igen efter 14 dage (huskes i browseren).
+//   * FirstPostInvite: pop-up efter brugerens første opslag (feedet med ?foerste=1).
 
 "use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, Share2, UserPlus, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Check, PartyPopper, Share2, UserPlus, X } from "lucide-react";
 
 export const INVITE_TEXT = "Kom med på FiskoMan – det sociale netværk for lystfiskere. Del dine fangster og følg med i mine.";
 
@@ -104,5 +106,62 @@ export function InviteFeedCard({ username }: { username: string }) {
         </Link>
       </div>
     </section>
+  );
+}
+
+export function FirstPostInvite({ username, firstName }: { username: string; firstName: string }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(true);
+  const { share, copied } = useInviteShare(username);
+
+  function close() {
+    setOpen(false);
+    router.replace("/feed", { scroll: false }); // Fjern ?foerste=1, så den ikke kommer igen ved genindlæsning
+  }
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-[100] flex items-end justify-center bg-deep-950/60 p-4 sm:items-center"
+      onClick={close}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="first-post-title"
+    >
+      <div className="relative w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <button type="button" onClick={close} aria-label="Luk" className="absolute right-3 top-3 rounded-lg p-1 text-deep-700 hover:bg-mist-100">
+          <X className="h-5 w-5" />
+        </button>
+        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-lure-400 text-deep-950">
+          <PartyPopper className="h-7 w-7" aria-hidden />
+        </span>
+        <h2 id="first-post-title" className="mt-4 text-xl font-bold text-deep-950">
+          Flot første opslag, {firstName}!
+        </h2>
+        <p className="mt-2 text-sm text-deep-700">
+          FiskoMan er sjovest, når dine fiskemakkere er med. Inviter dem – du får <b className="text-deep-950">10 Flex</b> for hver,
+          der opretter sig og laver sit første opslag.
+        </p>
+        <button
+          type="button"
+          onClick={share}
+          className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg bg-lure-400 py-3 text-sm font-bold text-deep-950 hover:bg-lure-500"
+        >
+          {copied ? <Check className="h-4 w-4" aria-hidden /> : <Share2 className="h-4 w-4" aria-hidden />}
+          {copied ? "Link kopieret" : "Inviter dine fiskemakkere"}
+        </button>
+        <button type="button" onClick={close} className="mt-2 w-full rounded-lg py-2.5 text-sm font-semibold text-deep-700 hover:bg-mist-50">
+          Måske senere
+        </button>
+      </div>
+    </div>
   );
 }

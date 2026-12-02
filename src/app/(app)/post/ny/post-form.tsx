@@ -1,5 +1,5 @@
 // src/app/(app)/post/ny/post-form.tsx
-// OPDATERET (bruges også til at redigere et opslag). Opslagsformularen: tekst, op til 5 billeder, følelse, sted, tag venner, valgfri fangstdetaljer og synlighed.
+// OPDATERET (efter brugerens første opslag vises "Inviter dine fiskemakkere" i feedet). Opslagsformularen: tekst, op til 5 billeder, følelse, sted, tag venner, valgfri fangstdetaljer og synlighed.
 
 "use client";
 
@@ -257,7 +257,14 @@ export default function PostForm({
       return;
     }
 
-    router.push(group ? `/g/${group.slug}` : "/feed");
+    // Første opslag nogensinde? Så viser feedet en opfordring til at invitere venner
+    let first = false;
+    if (!group) {
+      const { count } = await supabase.from("posts").select("id", { count: "exact", head: true }).eq("user_id", userId);
+      first = count === 1;
+    }
+
+    router.push(group ? `/g/${group.slug}` : first ? "/feed?foerste=1" : "/feed");
     router.refresh();
   }
 
