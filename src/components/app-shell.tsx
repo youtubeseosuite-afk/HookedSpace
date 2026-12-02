@@ -1,5 +1,5 @@
 // src/components/app-shell.tsx
-// OPDATERET (navn og profilbillede fjernet fra sidebaren – de ligger i topbjælken). Desktop: Beskeder, Notifikationer, Ny Post og profilbillede i topbjælken; Log ud nederst i sidebaren. Gæster får samme menu; punkter der kræver profil åbner opret-profil-boksen. App-rammen: smal sidebar på tablet/desktop (ikoner, tekst ved hover) og topbar med burger-menu på mobil.
+// OPDATERET ("Inviter venner" i menuen). Desktop: Beskeder, Notifikationer, Ny Post og profilbillede i topbjælken; Log ud nederst i sidebaren. Gæster får samme menu; punkter der kræver profil åbner opret-profil-boksen. App-rammen: smal sidebar på tablet/desktop (ikoner, tekst ved hover) og topbar med burger-menu på mobil.
 
 "use client";
 
@@ -163,6 +163,7 @@ export default function AppShell({
         { href: "/auktioner", label: "GrejAuktionen", icon: Gavel },
         { href: "/fiskeskole", label: "Fiskeskolen", icon: GraduationCap },
         { href: "/opdag", label: "Find fiskere", icon: Search },
+        { href: "/inviter", label: "Inviter venner", icon: UserPlus },
         { href: `/u/${username}`, label: "Min profil", icon: User },
         { href: "/faq", label: "FAQ", icon: HelpCircle },
       ];
