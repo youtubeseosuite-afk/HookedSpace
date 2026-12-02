@@ -1,5 +1,5 @@
 // src/app/admin/rapporter/page.tsx
-// OPDATERET (rapporter om kommentarer på artikler). Admin: rapporter fra brugerne. Viser det rapporterede indhold (også private opslag med billeder),
+// OPDATERET (rapporterede samtaler fra Beskeder med de seneste beskeder). Admin: rapporter fra brugerne. Viser det rapporterede indhold (også private opslag med billeder),
 // hvem der rapporterede, og hvor mange rapporter indholdet har. Filtrér på status og type.
 
 import type { Metadata } from "next";
@@ -30,6 +30,7 @@ const TYPES = [
   { key: "grupper", label: "Grupper", value: "group" },
   { key: "auktioner", label: "Auktioner", value: "auction" },
   { key: "artikler", label: "Artikelkommentarer", value: "article_comment" },
+  { key: "beskeder", label: "Beskeder", value: "message" },
 ] as const;
 
 const VISIBILITY_LABEL: Record<string, string> = { public: "Offentlig", followers: "Kun følgere", private: "Privat" };
@@ -37,7 +38,7 @@ const VISIBILITY_LABEL: Record<string, string> = { public: "Offentlig", follower
 type Report = {
   id: string;
   reporter_id: string | null;
-  target_type: "post" | "comment" | "user" | "group" | "auction" | "article_comment";
+  target_type: "post" | "comment" | "user" | "group" | "auction" | "article_comment" | "message";
   target_id: string;
   target_user_id: string | null;
   reason: string;
@@ -60,6 +61,7 @@ type PostT = {
   group: { name: string; slug: string } | null;
   post_images: { storage_path: string; position: number }[] | null;
 };
+type ChatT = { id: string; messages: { id: number; sender_id: string; body: string; created_at: string }[] };
 type ArticleCommentT = { id: string; body: string; created_at: string; article: { title: string; slug: string; category: string } | null };
 type CommentT = { id: string; body: string; created_at: string; post_id: string; post: { body: string | null } | null };
 type AuctionT = {
@@ -135,6 +137,7 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
   const groupIds = idsOf("group");
   const auctionIds = idsOf("auction");
   const articleCommentIds = idsOf("article_comment");
+  const conversationIds = idsOf("message");
   const userTargetIds = idsOf("user");
   const personIds = [
     ...new Set(
@@ -145,7 +148,7 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
   const targetUserIds = [...new Set(reports.map((r) => r.target_user_id).filter((x): x is string => Boolean(x)))];
 
   const empty = { data: [] as never[] };
-  const [postsRes, commentsRes, groupsRes, peopleRes, bansRes, siblingsRes, auctionsRes, articleCommentsRes] = await Promise.all([
+  const [postsRes, commentsRes, groupsRes, peopleRes, bansRes, siblingsRes, auctionsRes, articleCommentsRes, chatsRes] = await Promise.all([
     postIds.length
       ? db
           .from("posts")
@@ -172,12 +175,33 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
     articleCommentIds.length
       ? db.from("article_comments").select("id, body, created_at, article:articles ( title, slug, category )").in("id", articleCommentIds)
       : empty,
+    // Rapporterede samtaler: de seneste 20 beskeder (kun admins ser dem, med service-nøglen)
+    conversationIds.length
+      ? Promise.all(
+          conversationIds.map(async (cid) => {
+            const { data } = await db
+              .from("messages")
+              .select("id, sender_id, body, created_at")
+              .eq("conversation_id", cid)
+              .order("id", { ascending: false })
+              .limit(20);
+            const { data: exists } = await db.from("conversations").select("id").eq("id", cid).maybeSingle();
+            return exists ? { id: cid, messages: ((data ?? []) as ChatT["messages"]).reverse() } : null;
+          })
+        ).then((rows) => ({ data: rows.filter(Boolean) as ChatT[] }))
+      : { data: [] as ChatT[] },
   ]);
 
   const posts = new Map(((postsRes.data ?? []) as unknown as PostT[]).map((p) => [p.id, p]));
   const comments = new Map(((commentsRes.data ?? []) as unknown as CommentT[]).map((c) => [c.id, c]));
   const groups = new Map(((groupsRes.data ?? []) as GroupT[]).map((g) => [g.id, g]));
   const auctions = new Map(((auctionsRes.data ?? []) as unknown as AuctionT[]).map((a) => [a.id, a]));
+  const chats = new Map((chatsRes.data ?? []).map((c) => [c.id, c]));
+  const chatSenderIds = [...new Set((chatsRes.data ?? []).flatMap((c) => c.messages.map((m) => m.sender_id)))];
+  const { data: chatPeople } = chatSenderIds.length
+    ? await db.from("profiles").select("id, username, display_name").in("id", chatSenderIds)
+    : { data: [] as { id: string; username: string | null; display_name: string | null }[] };
+  const chatName = new Map((chatPeople ?? []).map((p) => [p.id, p.display_name ?? p.username ?? "Ukendt"]));
   const articleComments = new Map(((articleCommentsRes.data ?? []) as unknown as ArticleCommentT[]).map((c) => [c.id, c]));
   const people = new Map(((peopleRes.data ?? []) as Person[]).map((p) => [p.id, p]));
   const now = Date.now();
@@ -241,10 +265,11 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
             const userTarget = r.target_type === "user" ? people.get(r.target_id) : undefined;
             const auction = r.target_type === "auction" ? auctions.get(r.target_id) : undefined;
             const articleComment = r.target_type === "article_comment" ? articleComments.get(r.target_id) : undefined;
-            const exists = Boolean(post || comment || group || userTarget || auction || articleComment);
+            const chat = r.target_type === "message" ? chats.get(r.target_id) : undefined;
+            const exists = Boolean(post || comment || group || userTarget || auction || articleComment || chat);
             const total = totalByTarget.get(r.target_id) ?? 1;
             const targetLabel =
-              r.target_type === "post" ? "opslaget" : r.target_type === "comment" || r.target_type === "article_comment" ? "kommentaren" : r.target_type === "auction" ? "auktionen" : "gruppen";
+              r.target_type === "post" ? "opslaget" : r.target_type === "comment" || r.target_type === "article_comment" ? "kommentaren" : r.target_type === "message" ? "samtalen" : r.target_type === "auction" ? "auktionen" : "gruppen";
             const images = [...(post?.post_images ?? [])].sort((a, b) => a.position - b.position);
 
             return (
@@ -340,6 +365,22 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
                           Til opslaget: {comment.post.body}
                         </p>
                       )}
+                    </div>
+                  )}
+
+                  {chat && (
+                    <div className="space-y-1.5">
+                      <p className="text-xs text-deep-700">Seneste {chat.messages.length} beskeder i samtalen. Kun admins kan se dem her.</p>
+                      <ul className="max-h-72 space-y-1 overflow-y-auto rounded-lg bg-white p-2 ring-1 ring-mist-100">
+                        {chat.messages.map((m) => (
+                          <li key={m.id} className={`text-sm ${m.sender_id === r.target_user_id ? "text-red-800" : "text-deep-950"}`}>
+                            <span className="font-semibold">{chatName.get(m.sender_id) ?? "Ukendt"}</span>{" "}
+                            <span className="text-xs text-deep-700">{dkDateTime(m.created_at)}</span>
+                            <span className="block whitespace-pre-line">{m.body}</span>
+                          </li>
+                        ))}
+                        {chat.messages.length === 0 && <li className="text-sm italic text-deep-700">Ingen beskeder</li>}
+                      </ul>
                     </div>
                   )}
 

@@ -1,5 +1,5 @@
 // src/app/privatliv/page.tsx
-// OPDATERET (gæster kan se offentligt indhold). Privatlivspolitik (GDPR). Offentlig side. Ret oplysningerne i KONFIG øverst, før siden går live.
+// OPDATERET (private beskeder). Privatlivspolitik (GDPR). Offentlig side. Ret oplysningerne i KONFIG øverst, før siden går live.
 
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -65,6 +65,7 @@ export default function PrivatlivPage() {
               <li><strong>Profil:</strong> navn, brugernavn, by, erfaringsniveau, &quot;om mig&quot;-tekst og profilbillede.</li>
               <li><strong>Opslag:</strong> tekst, billeder, følelse, sted, fangstdetaljer og de venner, du tagger.</li>
               <li><strong>Forbindelser:</strong> hvem du følger, og hvem der følger dig.</li>
+              <li><strong>Beskeder:</strong> de beskeder, du sender og modtager under Beskeder og ved handler på GrejAuktionen, og hvornår de er læst.</li>
               <li><strong>Teknisk:</strong> login-cookies, der holder dig logget ind, og almindelige serverlogs (IP-adresse og tidspunkt), som vores hostingudbydere gemmer i kort tid af sikkerhedshensyn.</li>
             </ul>
           </Section>
@@ -95,6 +96,10 @@ export default function PrivatlivPage() {
               </li>
               <li>Opslag i en privat gruppe kan kun ses af gruppens medlemmer.</li>
               <li>Vil du ikke have, at et opslag kan ses af alle, kan du vælge <strong>Følgere</strong> eller <strong>Kun mig</strong>, eller slette det.</li>
+              <li>
+                Private beskeder kan kun læses af dig og den, du skriver med. Rapporterer en af jer en samtale, kan FiskoMans administratorer
+                læse de seneste beskeder i den for at behandle rapporten. Vi læser ikke beskeder af andre grunde.
+              </li>
               <li>Din email bliver aldrig vist for andre brugere.</li>
               <li>Billeder gemmes med lange, tilfældige adresser, som ikke kan gættes.</li>
             </ul>
