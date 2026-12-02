@@ -1,5 +1,5 @@
 // src/app/(app)/beskeder/[id]/chat.tsx
-// OPDATERET (menu med Rapportér og Bloker). Samtalen i browseren: beskeder som bobler, nye beskeder med det samme (Supabase Realtime, og hvert 20. sek. som reserve),
+// OPDATERET (fast højde også på desktop, hvor der nu er en topbjælke). Samtalen i browseren: beskeder som bobler, nye beskeder med det samme (Supabase Realtime, og hvert 20. sek. som reserve),
 // send med Enter, markér som læst, og godkend/afvis en beskedanmodning.
 
 "use client";
@@ -190,7 +190,7 @@ export default function Chat({
   }
 
   return (
-    <main className="mx-auto flex h-[calc(100dvh-3.5rem)] max-w-2xl flex-col px-0 sm:px-4 sm:py-4 md:h-dvh">
+    <main className="mx-auto flex h-[calc(100dvh-3.5rem)] max-w-2xl flex-col px-0 sm:px-4 sm:py-4">
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-white shadow-sm ring-1 ring-mist-100 sm:rounded-2xl">
         {/* Top */}
         <header className="flex items-center gap-3 border-b border-mist-100 p-3">
