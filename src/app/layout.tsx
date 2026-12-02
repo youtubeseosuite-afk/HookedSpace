@@ -1,11 +1,12 @@
 // src/app/layout.tsx
-// OPDATERET (standard delings-billede for sider uden eget billede). Rodlayout for hele appen: sprog, metadata og global CSS.
+// OPDATERET (standard delings-billede med versionsnummer). Rodlayout for hele appen: sprog, metadata og global CSS.
 
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import PresenceTracker from "@/components/presence-tracker";
 import SwRegister from "@/components/sw-register";
 import VisitTracker from "@/components/visit-tracker";
+import { OG_VERSION } from "@/lib/og-version";
 
 export const metadata: Metadata = {
   title: {
@@ -32,9 +33,9 @@ export const metadata: Metadata = {
   openGraph: {
     siteName: "FiskoMan",
     locale: "da_DK",
-    images: [{ url: "/og/inviter", width: 1200, height: 630, alt: "FiskoMan" }],
+    images: [{ url: `/og/inviter?v=${OG_VERSION}`, width: 1200, height: 630, alt: "FiskoMan" }],
   },
-  twitter: { card: "summary_large_image", images: ["/og/inviter"] },
+  twitter: { card: "summary_large_image", images: [`/og/inviter?v=${OG_VERSION}`] },
 };
 
 export const viewport: Viewport = {

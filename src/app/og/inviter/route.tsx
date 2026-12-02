@@ -1,5 +1,5 @@
 // src/app/og/inviter/route.tsx
-// OPDATERET (alt indhold centreret, så det også ser rigtigt ud, når Facebook-appen beskærer til en firkant).
+// OPDATERET (kortere cache; alt indhold centreret, så det tåler, at Facebook-appen beskærer til en firkant).
 // Delings-billede (1200×630) til forsiden og invitationslinks (fiskoman.dk/i/brugernavn).
 // Viser hvad FiskoMan er. Med ?u=brugernavn står der også "Mick inviterer dig med" med profilbillede.
 // Bruges også som standardbillede for sider, der ikke har deres eget (se layout.tsx).
@@ -102,6 +102,6 @@ export async function GET(request: Request) {
     OG_SIZE
   );
 
-  image.headers.set("Cache-Control", "public, max-age=3600, s-maxage=86400");
+  image.headers.set("Cache-Control", "public, max-age=600, s-maxage=3600");
   return image;
 }
