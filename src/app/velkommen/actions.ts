@@ -1,8 +1,9 @@
 // src/app/velkommen/actions.ts
-// NY FIL. Server action der gemmer brugernavn, navn, by og erfaringsniveau og markerer profilen som færdig.
+// OPDATERET (registrerer invitationen, hvis brugeren kom via et invitationslink /i/brugernavn). Server action der gemmer brugernavn, navn, by og erfaringsniveau og markerer profilen som færdig.
 
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
@@ -58,6 +59,14 @@ export async function saveOnboarding(
       return { fieldErrors: { username: "Brugernavnet er taget. Prøv et andet." } };
     }
     return { error: "Profilen kunne ikke gemmes. Prøv igen." };
+  }
+
+  // Kom brugeren via et invitationslink? Så registreres det (cookien sættes af /i/[username])
+  const cookieStore = await cookies();
+  const ref = cookieStore.get("fm_ref")?.value;
+  if (ref) {
+    if (ref !== username) await supabase.rpc("claim_referral", { p_username: ref });
+    cookieStore.delete("fm_ref");
   }
 
   redirect("/feed");
