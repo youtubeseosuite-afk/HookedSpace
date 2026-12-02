@@ -1,5 +1,5 @@
 {
-  "//": "package.json — OPDATERET (web-push til push-notifikationer). Afhængigheder og scripts til FiskoMan (Next.js 16, React 19, Tailwind v4, Supabase).",
+  "//": "package.json — OPDATERET (sharp til delings-billeder). Afhængigheder og scripts til FiskoMan (Next.js 16, React 19, Tailwind v4, Supabase).",
   "name": "hookedspace",
   "version": "0.1.0",
   "private": true,
@@ -17,6 +17,7 @@
     "react-dom": "^19.3.1",
     "react-markdown": "10.1.0",
     "remark-gfm": "4.0.1",
+    "sharp": "^0.34.5",
     "web-push": "^3.6.7"
   },
   "devDependencies": {

@@ -1,5 +1,5 @@
 // src/app/p/[id]/page.tsx
-// OPDATERET (gæster ser flere opslag nedenunder og en fast "Opret profil"-bjælke). Side for ét opslag (delingslink). Kan ses uden login, hvis opslaget er offentligt.
+// OPDATERET (delings-billedet laves nu af opengraph-image.tsx med art, vægt og logo). Side for ét opslag (delingslink). Kan ses uden login, hvis opslaget er offentligt.
 // Giver preview med billede og tekst, når linket deles på Messenger, Facebook, SMS osv.
 
 import type { Metadata } from "next";
@@ -27,8 +27,6 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
     : "";
   const description = (post.body?.slice(0, 160) || catchText || `Se ${name}s opslag på FiskoMan`).trim();
   const title = catchText ? `${name}: ${catchText}` : `${name} på FiskoMan`;
-  const image = post.images[0];
-
   return {
     title,
     description,
@@ -40,9 +38,8 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
       title,
       description,
       url: `/p/${post.id}`,
-      images: image ? [{ url: image.url, width: image.width ?? undefined, height: image.height ?? undefined }] : undefined,
     },
-    twitter: { card: image ? "summary_large_image" : "summary", title, description },
+    twitter: { card: "summary_large_image", title, description },
   };
 }
 
