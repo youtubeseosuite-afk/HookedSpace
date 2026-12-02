@@ -1,9 +1,10 @@
 // src/app/layout.tsx
-// OPDATERET (PWA: app-ikoner og iPhone-indstillinger, så FiskoMan kan lægges på hjemmeskærmen). Rodlayout for hele appen: sprog, metadata og global CSS.
+// OPDATERET (PWA del 2: registrerer service worker til offline-siden). Rodlayout for hele appen: sprog, metadata og global CSS.
 
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import PresenceTracker from "@/components/presence-tracker";
+import SwRegister from "@/components/sw-register";
 
 export const metadata: Metadata = {
   title: {
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-dvh">
         {children}
         <PresenceTracker />
+        <SwRegister />
       </body>
     </html>
   );
