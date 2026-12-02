@@ -1,5 +1,5 @@
 // src/app/(app)/notifikationer/page.tsx
-// OPDATERET (kommentarer på artikler i Fiskeskolen). Liste over notifikationer (reaktioner, kommentarer, tags, delinger, nye følgere, badges og auktioner).
+// OPDATERET (ny type: en ven har oprettet sig via dit invitationslink). Liste over notifikationer (reaktioner, kommentarer, tags, delinger, nye følgere, badges og auktioner).
 // Ulæste markeres med en prik og bliver markeret som læst, når siden åbnes.
 
 import type { Metadata } from "next";
@@ -32,7 +32,8 @@ type NotificationType =
   | "auction_unsold"
   | "auction_message"
   | "auction_rating"
-  | "article_comment";
+  | "article_comment"
+  | "referral";
 
 type AuctionType = Extract<NotificationType, `auction_${string}`>;
 
@@ -61,6 +62,7 @@ const TEXT: Record<Exclude<NotificationType, "badge" | "challenge" | "group_requ
   follow: "begyndte at følge dig",
   share: "delte dit opslag",
   article_comment: "kommenterede din artikel",
+  referral: "oprettede sig via dit link og lavede sit første opslag. Du har fået 10 Flex 🎣",
 };
 
 function hrefFor(n: Row, me: CurrentProfile) {
@@ -76,7 +78,7 @@ function hrefFor(n: Row, me: CurrentProfile) {
   if (n.type === "challenge") return "/feed";
   if (n.type === "group_request") return n.group ? `/g/${n.group.slug}/admin` : "/grupper";
   if (n.type === "group_approved") return n.group ? `/g/${n.group.slug}` : "/grupper";
-  if (n.type === "follow") return n.actor ? `/u/${n.actor.username}` : "#";
+  if (n.type === "follow" || n.type === "referral") return n.actor ? `/u/${n.actor.username}` : "#";
   return n.post_id ? `/p/${n.post_id}` : "#";
 }
 

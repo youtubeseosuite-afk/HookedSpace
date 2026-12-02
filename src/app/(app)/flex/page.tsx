@@ -1,6 +1,6 @@
 // src/app/(app)/flex/page.tsx
-// OPDATERET (gæster kan se listen). Flex: leaderboard (uge, måned, altid; hele landet eller din landsdel),
-// og hvordan man får Flex.
+// OPDATERET (boksen "Inviter dine fiskevenner" med personligt link). Flex: leaderboard (uge, måned, altid; hele landet eller din landsdel),
+// invitationer og hvordan man får Flex.
 
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import { regionLabel } from "@/lib/regions";
 import { FLEX_LEVELS, FLEX_RULES, flexLevel, formatFlex } from "@/lib/flex";
 import { FlexIcon } from "@/components/flex-badge";
+import InviteCard from "@/components/invite-card";
 
 export const metadata: Metadata = { title: "Flex" };
 
@@ -50,6 +51,11 @@ export default async function FlexPage({ searchParams }: { searchParams: Promise
   });
   const rows = (data ?? []) as Row[];
 
+  // Mine invitationer (RLS giver kun dem, jeg selv har inviteret)
+  const { data: refs } = me ? await supabase.from("referrals").select("rewarded_at") : { data: null };
+  const invited = refs?.length ?? 0;
+  const rewarded = (refs ?? []).filter((r) => r.rewarded_at).length;
+
   const href = (patch: Partial<SP>) => {
     const m = { periode: period.key, omraade: local ? "mit" : "alle", ...patch };
     const p = new URLSearchParams();
@@ -72,6 +78,8 @@ export default async function FlexPage({ searchParams }: { searchParams: Promise
         </h1>
         <p className="text-sm text-deep-700">Når stangen bøjer. Du får Flex, når andre lystfiskere kan lide det, du deler.</p>
       </div>
+
+      {me && <InviteCard username={me.username} invited={invited} rewarded={rewarded} />}
 
       {/* Leaderboard */}
       <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-mist-100">

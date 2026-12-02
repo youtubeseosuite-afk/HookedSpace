@@ -1,5 +1,5 @@
 // src/lib/push.ts
-// NY FIL. Bygger teksten til push-notifikationer og sender dem til alle brugerens enheder.
+// OPDATERET (push når en inviteret ven laver sit første opslag). Bygger teksten til push-notifikationer og sender dem til alle brugerens enheder.
 // Kun til serveren (bruger service role-nøglen og VAPID-nøglen). Bruges af /api/push.
 // Enheder, der ikke længere findes (afinstalleret app, slået fra i browseren), slettes automatisk.
 
@@ -93,6 +93,13 @@ export async function buildNotificationPush(id: string): Promise<{ userId: strin
       break;
     case "follow":
       p = { title: `${name} begyndte at følge dig`, body: "", url: n.actor ? `/u/${n.actor.username}` : "/notifikationer" };
+      break;
+    case "referral":
+      p = {
+        title: `${name} er kommet med på FiskoMan`,
+        body: "Din ven har lavet sit første opslag. Du har fået 10 Flex 🎣",
+        url: n.actor ? `/u/${n.actor.username}` : "/flex",
+      };
       break;
     case "article_comment":
       p = {
