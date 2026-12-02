@@ -1,5 +1,5 @@
 // src/app/(app)/indstillinger/page.tsx
-// OPDATERET (nyt navn: FiskoMan). Indstillinger: rediger din profil (inkl. landsdel), blokerede brugere, log ud og slet konto.
+// OPDATERET (push-notifikationer kan slås til/fra). Indstillinger: rediger din profil (inkl. landsdel), notifikationer, blokerede brugere, log ud og slet konto.
 
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import SettingsForm from "./settings-form";
 import DeleteAccount from "./delete-account";
 import BlockedList, { type BlockedUser } from "./blocked-list";
+import PushToggle from "./push-toggle";
 
 export const metadata: Metadata = {
   title: "Indstillinger",
@@ -55,6 +56,11 @@ export default async function IndstillingerPage() {
             avatar_url: me.avatar_url,
           }}
         />
+      </section>
+
+      <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-mist-100 sm:p-6">
+        <h2 className="mb-3 font-semibold text-deep-900">Push-notifikationer</h2>
+        <PushToggle />
       </section>
 
       <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-mist-100 sm:p-6">
