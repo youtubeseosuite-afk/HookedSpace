@@ -1,5 +1,6 @@
 // src/app/admin/auktioner/page.tsx
-// NY FIL. Admin: alle auktioner på GrejAuktionen. Filtrér på status, søg på titel, se sælger, pris og bud, og slet.
+// OPDATERET (antal bud linker til budsiden, hvor bud kan rettes eller slettes).
+// Admin: alle auktioner på GrejAuktionen. Filtrér på status, søg på titel, se sælger, pris og bud, og slet.
 
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -194,7 +195,11 @@ export default async function AdminAuctionsPage({ searchParams }: { searchParams
                     </Link>
                   </td>
                   <td className="px-3 py-2 text-right tabular-nums">{(price ?? 0).toLocaleString("da-DK")} kr.</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{r.bid_count}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">
+                    <Link href={`/admin/auktioner/${r.id}`} className="font-semibold text-deep-950 underline-offset-2 hover:underline" title="Se og ret bud">
+                      {r.bid_count}
+                    </Link>
+                  </td>
                   <td className="whitespace-nowrap px-3 py-2 text-deep-800">{dkDateTime(r.ends_at)}</td>
                   <td className="px-3 py-2">
                     <span
