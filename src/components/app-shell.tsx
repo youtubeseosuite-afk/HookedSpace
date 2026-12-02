@@ -1,5 +1,5 @@
 // src/components/app-shell.tsx
-// OPDATERET (Log ud og Indstillinger fjernet fra menuen – de ligger på profilen og i Indstillinger). Gæster får samme menu; punkter der kræver profil åbner opret-profil-boksen. App-rammen: smal sidebar på tablet/desktop (ikoner, tekst ved hover) og topbar med burger-menu på mobil.
+// OPDATERET (knappen "Installer FiskoMan" i menuen). Gæster får samme menu; punkter der kræver profil åbner opret-profil-boksen. App-rammen: smal sidebar på tablet/desktop (ikoner, tekst ved hover) og topbar med burger-menu på mobil.
 
 "use client";
 
@@ -28,6 +28,7 @@ import { LogoBadge } from "@/components/logo";
 import RightRail from "@/components/right-rail";
 import { JoinPromptHost, openJoinPrompt } from "@/components/join-prompt";
 import { GuestCtaBar } from "@/components/guest-shell";
+import InstallAppButton from "@/components/install-app";
 
 // join = kræver profil: gæster får opret-profil-boksen i stedet
 type NavItem = {
@@ -247,6 +248,7 @@ export default function AppShell({
                 <Badge count={badge ?? 0} className="ml-auto" />
               </Link>
             ))}
+            <InstallAppButton variant="mobile" />
             {guest && (
               <Link href="/login" className="flex items-center gap-3 rounded-lg px-3 py-3 text-base text-mist-100 hover:bg-deep-800">
                 <LogIn className="h-5 w-5" aria-hidden />
@@ -293,6 +295,7 @@ export default function AppShell({
               <Badge count={badge ?? 0} className="ml-auto hidden group-hover:flex" />
             </Link>
           ))}
+          <InstallAppButton variant="sidebar" />
         </nav>
 
         {guest ? (
