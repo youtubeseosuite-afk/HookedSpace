@@ -1,5 +1,5 @@
 // src/app/login/page.tsx
-// OPDATERET (?detalje= viser den rigtige fejl ved mislykket login). Login-side. Læser ?next= og ?fejl= fra URL'en og viser login-formularen.
+// OPDATERET (link til at kigge sig omkring som gæst). Login-side. Læser ?next= og ?fejl= fra URL'en og viser login-formularen.
 
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -30,7 +30,11 @@ export default async function LoginPage({
           callbackDetail={fejl === "login" ? (detalje ?? "").slice(0, 200) : ""} confirmError={fejl === "bekraeft"} startInSignup={opret === "1"} />
       </div>
 
-      <p className="mt-6 max-w-sm text-center text-sm text-reed-300">
+      <Link href="/feed" className="mt-6 text-sm font-medium text-mist-50 underline-offset-4 hover:underline">
+        Kig dig omkring uden profil →
+      </Link>
+
+      <p className="mt-4 max-w-sm text-center text-sm text-reed-300">
         Det sociale netværk for lystfiskere.
       </p>
     </main>
