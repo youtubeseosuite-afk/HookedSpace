@@ -1,11 +1,42 @@
 // src/app/page.tsx
-// OPDATERET (viser hvem der har inviteret dig, og knappen "Kig dig omkring" til feedet som gæst). Offentlig forside for FiskoMan. Loggede brugere sendes direkte til feedet.
+// OPDATERET (eget delings-billede; invitationslinks viser "X inviterer dig med"). Offentlig forside for FiskoMan. Loggede brugere sendes direkte til feedet.
 
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Camera, Trophy, Users, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { LogoBadge } from "@/components/logo";
+
+// Delings-billede og -tekst. Invitationslinks (/i/brugernavn → /?inviteret=brugernavn) får navnet med.
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ inviteret?: string }>;
+}): Promise<Metadata> {
+  const { inviteret } = await searchParams;
+  const u = inviteret && /^[a-z0-9_]{3,20}$/.test(inviteret) ? inviteret : null;
+
+  let name: string | null = null;
+  if (u) {
+    const supabase = await createClient();
+    const { data } = await supabase.from("profiles").select("username, display_name").eq("username", u).maybeSingle();
+    name = data ? (data.display_name ?? data.username) : null;
+  }
+
+  const title = name ? `${name} inviterer dig til FiskoMan` : "FiskoMan – Det sociale netværk for lystfiskere";
+  const description =
+    "Del dine fangster, byg din trofævæg og find fiskemakkere i hele Danmark. Gratis for alle lystfiskere.";
+  const image = { url: u && name ? `/og/inviter?u=${u}` : "/og/inviter", width: 1200, height: 630, alt: "FiskoMan" };
+
+  return {
+    title: { absolute: title },
+    description,
+    alternates: { canonical: "/" },
+    openGraph: { type: "website", siteName: "FiskoMan", locale: "da_DK", url: u && name ? `/?inviteret=${u}` : "/", title, description, images: [image] },
+    twitter: { card: "summary_large_image", title, description, images: [image.url] },
+  };
+}
 
 const FEATURES = [
   {

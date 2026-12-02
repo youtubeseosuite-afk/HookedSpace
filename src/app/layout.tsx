@@ -1,5 +1,5 @@
 // src/app/layout.tsx
-// OPDATERET (tæller unikke besøgende pr. dag til admin-statistikken). Rodlayout for hele appen: sprog, metadata og global CSS.
+// OPDATERET (standard delings-billede for sider uden eget billede). Rodlayout for hele appen: sprog, metadata og global CSS.
 
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
@@ -29,6 +29,12 @@ export const metadata: Metadata = {
     statusBarStyle: "default",
   },
   formatDetection: { telephone: false },
+  openGraph: {
+    siteName: "FiskoMan",
+    locale: "da_DK",
+    images: [{ url: "/og/inviter", width: 1200, height: 630, alt: "FiskoMan" }],
+  },
+  twitter: { card: "summary_large_image", images: ["/og/inviter"] },
 };
 
 export const viewport: Viewport = {
