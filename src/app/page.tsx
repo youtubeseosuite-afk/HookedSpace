@@ -1,5 +1,5 @@
 // src/app/page.tsx
-// OPDATERET (eget delings-billede; invitationslinks viser "X inviterer dig med"). Offentlig forside for FiskoMan. Loggede brugere sendes direkte til feedet.
+// OPDATERET (billed-adressen har et versionsnummer, så Facebook ikke får et gammelt billede fra cachen). Offentlig forside for FiskoMan. Loggede brugere sendes direkte til feedet.
 
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { Camera, Trophy, Users, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { LogoBadge } from "@/components/logo";
+import { OG_VERSION } from "@/lib/og-version";
 
 // Delings-billede og -tekst. Invitationslinks (/i/brugernavn → /?inviteret=brugernavn) får navnet med.
 export async function generateMetadata({
@@ -27,7 +28,8 @@ export async function generateMetadata({
   const title = name ? `${name} inviterer dig til FiskoMan` : "FiskoMan – Det sociale netværk for lystfiskere";
   const description =
     "Del dine fangster, byg din trofævæg og find fiskemakkere i hele Danmark. Gratis for alle lystfiskere.";
-  const image = { url: u && name ? `/og/inviter?u=${u}` : "/og/inviter", width: 1200, height: 630, alt: "FiskoMan" };
+  // Hæv OG_VERSION, når billedets design ændres – så hentes et nyt billede i stedet for det gemte
+  const image = { url: u && name ? `/og/inviter?u=${u}&v=${OG_VERSION}` : `/og/inviter?v=${OG_VERSION}`, width: 1200, height: 630, alt: "FiskoMan" };
 
   return {
     title: { absolute: title },
