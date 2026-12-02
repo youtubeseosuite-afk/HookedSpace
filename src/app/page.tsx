@@ -1,5 +1,5 @@
 // src/app/page.tsx
-// OPDATERET (nyt navn: FiskoMan). Offentlig forside for FiskoMan. Loggede brugere sendes direkte til feedet.
+// OPDATERET (viser hvem der har inviteret dig, og knappen "Kig dig omkring" til feedet som gæst). Offentlig forside for FiskoMan. Loggede brugere sendes direkte til feedet.
 
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -30,10 +30,18 @@ const FEATURES = [
   },
 ];
 
-export default async function Home() {
+export default async function Home({ searchParams }: { searchParams: Promise<{ inviteret?: string }> }) {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   if (data?.claims) redirect("/feed");
+
+  // Kom fra et invitationslink (/i/brugernavn)? Så viser vi, hvem der inviterede
+  const { inviteret } = await searchParams;
+  const { data: inviter } =
+    inviteret && /^[a-z0-9_]{3,20}$/.test(inviteret)
+      ? await supabase.from("profiles").select("username, display_name, avatar_url").eq("username", inviteret).maybeSingle()
+      : { data: null };
+  const inviterName = inviter ? (inviter.display_name ?? inviter.username) : null;
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -52,6 +60,24 @@ export default async function Home() {
 
       {/* Hero */}
       <section className="bg-deep-900 px-4 pb-20 pt-12 text-center sm:pt-20">
+        {inviter && inviterName && (
+          <Link
+            href={`/u/${inviter.username}`}
+            className="mx-auto mb-8 flex w-fit items-center gap-3 rounded-full bg-deep-800 py-1.5 pl-1.5 pr-5 text-left text-mist-50 ring-1 ring-deep-700 hover:ring-lure-400"
+          >
+            {inviter.avatar_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={inviter.avatar_url} alt="" className="h-10 w-10 rounded-full object-cover" referrerPolicy="no-referrer" />
+            ) : (
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-reed-500 font-semibold text-white">
+                {inviterName.charAt(0).toUpperCase()}
+              </span>
+            )}
+            <span className="text-sm">
+              <b>{inviterName}</b> har inviteret dig til FiskoMan
+            </span>
+          </Link>
+        )}
         <h1 className="mx-auto max-w-3xl text-4xl font-bold leading-tight tracking-tight text-mist-50 sm:text-6xl">
           Det sociale netværk for lystfiskere
         </h1>
@@ -60,7 +86,7 @@ export default async function Home() {
         </p>
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Link
-            href="/login"
+            href="/login?opret=1"
             className="w-full rounded-lg bg-lure-400 px-6 py-3 font-semibold text-deep-950 transition hover:bg-lure-500 sm:w-auto"
           >
             Opret gratis profil
@@ -72,6 +98,9 @@ export default async function Home() {
             Jeg har allerede en profil
           </Link>
         </div>
+        <Link href="/feed" className="mt-6 inline-block text-sm font-medium text-reed-300 underline-offset-4 hover:text-mist-50 hover:underline">
+          Kig dig omkring først – se hvad andre fanger →
+        </Link>
       </section>
 
       {/* Funktioner */}
