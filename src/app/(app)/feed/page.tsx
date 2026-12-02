@@ -1,8 +1,9 @@
 // src/app/(app)/feed/page.tsx
-// OPDATERET ("Nyeste" er standard; "Anbefalet" ligger på ?sortering=anbefalet). Gæster ser de 15 nyeste offentlige opslag.
+// OPDATERET (kort med "Inviter venner" efter 3. opslag). Gæster ser de 15 nyeste offentlige opslag.
 // Faner for medlemmer: "Nyeste" i tidsrækkefølge, og "Anbefalet" sorteret af algoritmen.
 // Anbefalet: venner, dit område, dine grupper og aktivitet vægtes sammen med alder (se supabase/012_feed_ranking.sql).
 
+import { Fragment } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ImagePlus, Fish, Sparkles, Clock } from "lucide-react";
@@ -11,6 +12,7 @@ import { getFeedPosts, getPosts, getRankedFeed } from "@/lib/posts";
 import { LogoBadge } from "@/components/logo";
 import PostCard from "@/components/post-card";
 import ChallengeCard from "@/components/challenge-card";
+import { InviteFeedCard } from "@/components/invite-cta";
 
 export const metadata: Metadata = {
   title: "Feed",
@@ -159,8 +161,12 @@ export default async function FeedPage({
         </div>
       )}
 
-      {posts.map((post) => (
-        <PostCard key={post.id} post={post} />
+      {posts.map((post, i) => (
+        <Fragment key={post.id}>
+          <PostCard post={post} />
+          {/* Invitationskort efter 3. opslag (eller sidst, hvis der er færre) */}
+          {isFirstPage && i === Math.min(2, posts.length - 1) && <InviteFeedCard username={profile.username} />}
+        </Fragment>
       ))}
 
       {nextHref ? (
