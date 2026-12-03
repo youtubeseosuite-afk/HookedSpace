@@ -1,7 +1,8 @@
 // src/app/velkommen/page.tsx
-// OPDATERET (nyt navn: FiskoMan). Velkomstside efter første login. Brugere med færdig profil sendes videre til feedet.
+// OPDATERET (virksomhedsudgave, når man kommer fra /erhverv). Velkomstside efter første login. Brugere med færdig profil sendes videre til feedet.
 
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import OnboardingForm from "./onboarding-form";
@@ -23,18 +24,23 @@ export default async function VelkommenPage() {
     .eq("id", userId)
     .single();
 
-  if (profile?.onboarded) redirect("/feed");
+  const business = (await cookies()).get("fm_flow")?.value === "erhverv";
+  if (profile?.onboarded) redirect(business ? "/virksomhed/ny" : "/feed");
 
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-deep-900 px-4 py-10">
       <LogoBadge size="xl" className="mb-6" />
-      <h1 className="text-center text-2xl font-bold text-mist-50 sm:text-3xl">Velkommen til FiskoMan</h1>
+      <h1 className="text-center text-2xl font-bold text-mist-50 sm:text-3xl">
+        {business ? "Opret din virksomhedskonto" : "Velkommen til FiskoMan"}
+      </h1>
       <p className="mt-2 max-w-sm text-center text-reed-300">
-        Fortæl lidt om dig selv, så andre lystfiskere kan finde dig.
+        {business
+          ? "Først din egen konto – den bruger du til at styre virksomhedssiden. Bagefter udfylder du virksomhedens oplysninger."
+          : "Fortæl lidt om dig selv, så andre lystfiskere kan finde dig."}
       </p>
 
       <div className="mt-8 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl sm:p-8">
-        <OnboardingForm defaultName={profile?.display_name ?? ""} />
+        <OnboardingForm defaultName={profile?.display_name ?? ""} business={business} />
       </div>
     </main>
   );

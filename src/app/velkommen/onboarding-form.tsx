@@ -1,5 +1,5 @@
 // src/app/velkommen/onboarding-form.tsx
-// NY FIL. Formular til første opsætning af profilen: brugernavn, navn, by og erfaringsniveau.
+// OPDATERET (virksomhedsudgave uden erfaringsniveau). Formular til første opsætning af profilen: brugernavn, navn, by og erfaringsniveau.
 
 "use client";
 
@@ -21,7 +21,7 @@ function FieldError({ msg }: { msg?: string }) {
   return <p className="mt-1 text-xs text-red-700">{msg}</p>;
 }
 
-export default function OnboardingForm({ defaultName }: { defaultName: string }) {
+export default function OnboardingForm({ defaultName, business = false }: { defaultName: string; business?: boolean }) {
   const [state, formAction, pending] = useActionState<OnboardingState, FormData>(
     saveOnboarding,
     {}
@@ -32,7 +32,7 @@ export default function OnboardingForm({ defaultName }: { defaultName: string })
     <form action={formAction} className="space-y-5">
       <div>
         <label htmlFor="display_name" className="mb-1 block text-sm font-medium text-deep-900">
-          Dit navn
+          {business ? "Dit navn (kontaktperson)" : "Dit navn"}
         </label>
         <input
           id="display_name"
@@ -61,7 +61,7 @@ export default function OnboardingForm({ defaultName }: { defaultName: string })
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
-            placeholder="fx havoerred_mick"
+            placeholder={business ? "fx soendergaard_pt" : "fx havoerred_mick"}
             className="w-full bg-transparent px-1 py-2.5 text-deep-950 outline-none"
           />
         </div>
@@ -77,6 +77,7 @@ export default function OnboardingForm({ defaultName }: { defaultName: string })
         <FieldError msg={fe.city} />
       </div>
 
+      {!business && (
       <fieldset>
         <legend className="mb-2 block text-sm font-medium text-deep-900">Erfaringsniveau</legend>
         <div className="grid grid-cols-2 gap-2">
@@ -93,6 +94,7 @@ export default function OnboardingForm({ defaultName }: { defaultName: string })
         </div>
         <FieldError msg={fe.experience_level} />
       </fieldset>
+      )}
 
       {state.error && (
         <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
@@ -105,7 +107,7 @@ export default function OnboardingForm({ defaultName }: { defaultName: string })
         disabled={pending}
         className="w-full rounded-lg bg-deep-900 py-2.5 text-sm font-semibold text-mist-50 transition hover:bg-deep-800 disabled:opacity-60"
       >
-        {pending ? "Gemmer..." : "Kom i gang"}
+        {pending ? "Gemmer..." : business ? "Videre til virksomhedssiden" : "Kom i gang"}
       </button>
     </form>
   );

@@ -1,5 +1,6 @@
 // src/app/velkommen/actions.ts
-// OPDATERET (registrerer invitationen, hvis brugeren kom via et invitationslink /i/brugernavn). Server action der gemmer brugernavn, navn, by og erfaringsniveau og markerer profilen som færdig.
+// OPDATERET (virksomhedsforløb: uden erfaringsniveau, videre til ansøgningen). Server action der gemmer brugernavn, navn, by og erfaringsniveau og markerer profilen som færdig.
+// Kom brugeren via /erhverv (cookien fm_flow=erhverv), springes erfaringsniveau over, og man sendes til /virksomhed/ny.
 
 "use server";
 
@@ -22,6 +23,8 @@ export async function saveOnboarding(
   const display_name = String(formData.get("display_name") ?? "").trim();
   const city = String(formData.get("city") ?? "").trim();
   const experience_level = String(formData.get("experience_level") ?? "");
+  const cookieStore = await cookies();
+  const business = cookieStore.get("fm_flow")?.value === "erhverv";
 
   const fieldErrors: OnboardingState["fieldErrors"] = {};
   if (!/^[a-z0-9_]{3,20}$/.test(username)) {
@@ -33,7 +36,7 @@ export async function saveOnboarding(
   if (city.length > 50) {
     fieldErrors.city = "Højst 50 tegn.";
   }
-  if (!LEVELS.includes(experience_level as (typeof LEVELS)[number])) {
+  if (!business && !LEVELS.includes(experience_level as (typeof LEVELS)[number])) {
     fieldErrors.experience_level = "Vælg dit erfaringsniveau.";
   }
   if (Object.keys(fieldErrors).length > 0) return { fieldErrors };
@@ -49,7 +52,7 @@ export async function saveOnboarding(
       username,
       display_name,
       city: city || null,
-      experience_level,
+      experience_level: LEVELS.includes(experience_level as (typeof LEVELS)[number]) ? experience_level : null,
       onboarded: true,
     })
     .eq("id", userId);
@@ -62,12 +65,15 @@ export async function saveOnboarding(
   }
 
   // Kom brugeren via et invitationslink? Så registreres det (cookien sættes af /i/[username])
-  const cookieStore = await cookies();
   const ref = cookieStore.get("fm_ref")?.value;
   if (ref) {
     if (ref !== username) await supabase.rpc("claim_referral", { p_username: ref });
     cookieStore.delete("fm_ref");
   }
 
+  if (business) {
+    cookieStore.delete("fm_flow");
+    redirect("/virksomhed/ny");
+  }
   redirect("/feed");
 }
