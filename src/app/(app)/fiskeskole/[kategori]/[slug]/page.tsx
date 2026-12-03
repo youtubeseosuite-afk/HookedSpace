@@ -1,5 +1,5 @@
 // src/app/(app)/fiskeskole/[kategori]/[slug]/page.tsx
-// OPDATERET (Nyttig, Gem, Del, læst med badges og kommentarer). Én artikel i Fiskeskolen: brødkrummer, forsidebillede, indholdsfortegnelse, teksten, seneste fangster af artiklens arter
+// OPDATERET (større skrift i manchet og indholdsfortegnelse). Én artikel i Fiskeskolen: brødkrummer, forsidebillede, indholdsfortegnelse, teksten, seneste fangster af artiklens arter
 // og relaterede artikler. Opmærkning til Google: Article, BreadcrumbList og FAQPage (fra "Spørgsmål og svar").
 // Admins kan se kladder og planlagte artikler med en markering øverst. Alle andre ser kun udgivne.
 
@@ -117,7 +117,7 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
       <article className="mt-4">
         <header>
           <h1 className="text-3xl font-bold leading-tight text-deep-950 sm:text-4xl">{a.title}</h1>
-          {a.teaser && <p className="mt-3 text-lg leading-relaxed text-deep-800">{a.teaser}</p>}
+          {a.teaser && <p className="mt-3 text-xl leading-relaxed text-deep-800">{a.teaser}</p>}
           <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-deep-700">
             {a.author?.username ? (
               <Link href={`/u/${a.author.username}`} className="flex items-center gap-2 font-medium text-deep-900 hover:underline">
@@ -161,7 +161,7 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
                 <ListOrdered className="h-4 w-4" aria-hidden /> Indhold
                 <span className="ml-auto text-xs font-normal text-deep-700 group-open:hidden">Vis</span>
               </summary>
-              <ol className="mt-2 list-decimal space-y-1 pl-6 text-[15px] marker:text-deep-700">
+              <ol className="mt-2 list-decimal space-y-1 pl-6 text-[17px] marker:text-deep-700">
                 {toc.map((h) => (
                   <li key={h.id}>
                     <a href={`#${h.id}`} className="text-deep-800 hover:text-deep-950 hover:underline">
