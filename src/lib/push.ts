@@ -49,7 +49,7 @@ type NotificationRow = {
   group: { slug: string; name: string } | null;
   auction: { id: string; title: string } | null;
   article: { slug: string; category: string; title: string } | null;
-  business: { slug: string; name: string; rejection_reason: string | null } | null;
+  business: { id: string; slug: string; name: string; rejection_reason: string | null } | null;
 };
 
 export async function buildNotificationPush(id: string): Promise<{ userId: string; payload: PushPayload } | null> {
@@ -66,7 +66,7 @@ export async function buildNotificationPush(id: string): Promise<{ userId: strin
        group:groups!notifications_group_id_fkey ( slug, name ),
        auction:auctions!notifications_auction_id_fkey ( id, title ),
        article:articles!notifications_article_id_fkey ( slug, category, title ),
-       business:businesses!notifications_business_id_fkey ( slug, name, rejection_reason )`
+       business:businesses!notifications_business_id_fkey ( id, slug, name, rejection_reason )`
     )
     .eq("id", id)
     .maybeSingle();
@@ -101,6 +101,13 @@ export async function buildNotificationPush(id: string): Promise<{ userId: strin
         title: "Din virksomhedsside er godkendt 🎉",
         body: `${n.business?.name ?? "Siden"} er nu synlig for alle på FiskoMan.`,
         url: n.business ? `/v/${n.business.slug}` : "/virksomhed/ny",
+      };
+      break;
+    case "business_admin":
+      p = {
+        title: `Du er administrator af ${n.business?.name ?? "en virksomhedsside"}`,
+        body: `${name} har tilføjet dig. Du kan nu redigere siden og lave opslag som virksomheden.`,
+        url: n.business?.id ? `/virksomhed/${n.business.id}` : "/virksomhed",
       };
       break;
     case "business_rejected":

@@ -1,5 +1,5 @@
 // src/app/(app)/virksomhed/[id]/page.tsx
-// OPDATERET (knappen Lav opslag som virksomheden). Kontrolpanel for én virksomhedsside: status, link til den offentlige side, statistik og redigering
+// OPDATERET (flere administratorer). Kontrolpanel for én virksomhedsside: status, link til den offentlige side, statistik og redigering
 // af logo, cover og oplysninger. Kun virksomhedens administratorer kan åbne siden.
 
 import type { Metadata } from "next";
@@ -11,6 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 import { BUSINESS_COLUMNS, BUSINESS_STATUS_LABEL, type Business } from "@/lib/business-options";
 import EditForm from "./edit-form";
 import BusinessStats from "./stats";
+import Members, { type Member } from "./members";
 
 export const metadata: Metadata = { title: "Kontrolpanel", robots: { index: false, follow: false } };
 
@@ -26,6 +27,20 @@ export default async function BusinessDashboard({ params }: { params: Promise<{ 
   ]);
   if (!member || !data) notFound();
   const b = data as Business;
+
+  const { data: memberRows } = await supabase
+    .from("business_members")
+    .select("user_id, role, profile:profiles!business_members_user_id_fkey ( username, display_name, avatar_url )")
+    .eq("business_id", id)
+    .order("created_at");
+  const members: Member[] = ((memberRows ?? []) as unknown as {
+    user_id: string;
+    role: "owner" | "admin";
+    profile: { username: string | null; display_name: string | null; avatar_url: string | null } | null;
+  }[])
+    .filter((r) => r.profile?.username)
+    .map((r) => ({ user_id: r.user_id, role: r.role, username: r.profile!.username!, display_name: r.profile!.display_name, avatar_url: r.profile!.avatar_url }))
+    .sort((x, y) => (x.role === y.role ? 0 : x.role === "owner" ? -1 : 1));
 
   return (
     <main className="mx-auto max-w-2xl space-y-4 px-4 py-6 sm:py-8">
@@ -69,6 +84,8 @@ export default async function BusinessDashboard({ params }: { params: Promise<{ 
       )}
 
       {b.status === "approved" && <BusinessStats businessId={b.id} />}
+
+      <Members businessId={b.id} meId={me.id} members={members} />
 
       <h2 className="pt-2 font-semibold text-deep-900">Rediger siden</h2>
       <EditForm business={b} />
