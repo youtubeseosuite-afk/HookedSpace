@@ -4,6 +4,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { Camera, Trophy, Users, ShieldCheck, Building2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { LogoBadge } from "@/components/logo";
@@ -68,8 +69,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ i
   const { data } = await supabase.auth.getClaims();
   if (data?.claims) redirect("/feed");
 
-  // Kom fra et invitationslink (/i/brugernavn)? Så viser vi, hvem der inviterede
+  // Kom fra et invitationslink (/i/brugernavn)? Mennesker sendes til feedet, hvor velkomst-boksen åbner.
+  // Robotter (Facebook m.fl.) bliver her og henter invitationsbilledet.
   const { inviteret } = await searchParams;
+  if (inviteret !== undefined) {
+    const ua = (await headers()).get("user-agent") ?? "";
+    const bot = /bot|crawler|spider|facebookexternalhit|facebot|whatsapp|preview|slurp/i.test(ua);
+    if (!bot) redirect(`/feed?inviteret=${encodeURIComponent(inviteret)}`);
+  }
   const { data: inviter } =
     inviteret && /^[a-z0-9_]{3,20}$/.test(inviteret)
       ? await supabase.from("profiles").select("username, display_name, avatar_url").eq("username", inviteret).maybeSingle()
