@@ -1,5 +1,5 @@
 // src/app/(app)/notifikationer/page.tsx
-// OPDATERET (auktion tabt). Liste over notifikationer (reaktioner, kommentarer, tags, delinger, nye følgere, badges og auktioner).
+// OPDATERET (business_admin og auktion tabt). Liste over notifikationer (reaktioner, kommentarer, tags, delinger, nye følgere, badges og auktioner).
 // Ulæste markeres med en prik og bliver markeret som læst, når siden åbnes.
 
 import type { Metadata } from "next";
@@ -36,7 +36,8 @@ type NotificationType =
   | "article_comment"
   | "referral"
   | "business_approved"
-  | "business_rejected";
+  | "business_rejected"
+  | "business_admin";
 
 type AuctionType = Extract<NotificationType, `auction_${string}`>;
 
@@ -56,10 +57,10 @@ type Row = {
   group: { slug: string; name: string } | null;
   auction: { id: string; title: string; final_price: number | null; current_price: number | null } | null;
   article: { slug: string; category: string; title: string } | null;
-  business: { slug: string; name: string; rejection_reason: string | null } | null;
+  business: { id: string; slug: string; name: string; rejection_reason: string | null } | null;
 };
 
-const TEXT: Record<Exclude<NotificationType, "badge" | "challenge" | "group_request" | "group_approved" | "flex_level" | "business_approved" | "business_rejected" | AuctionType>, string> = {
+const TEXT: Record<Exclude<NotificationType, "badge" | "challenge" | "group_request" | "group_approved" | "flex_level" | "business_approved" | "business_rejected" | "business_admin" | AuctionType>, string> = {
   reaction: "gav dit opslag et Knæk og bræk",
   comment: "kommenterede dit opslag",
   tag: "taggede dig i et opslag",
@@ -74,6 +75,7 @@ function hrefFor(n: Row, me: CurrentProfile) {
   if (n.type === "flex_level") return "/flex";
   if (n.type === "business_approved") return n.business ? `/v/${n.business.slug}` : "/virksomhed/ny";
   if (n.type === "business_rejected") return "/virksomhed/ny";
+  if (n.type === "business_admin") return n.business ? `/virksomhed/${n.business.id}` : "/virksomhed";
   if (n.type.startsWith("auction_")) {
     if (!n.auction) return "/auktioner";
     return n.type === "auction_message" || n.type === "auction_won" || n.type === "auction_sold"
@@ -170,7 +172,7 @@ export default async function NotifikationerPage() {
        group:groups!notifications_group_id_fkey ( slug, name ),
        auction:auctions!notifications_auction_id_fkey ( id, title, final_price, current_price ),
        article:articles!notifications_article_id_fkey ( slug, category, title ),
-       business:businesses!notifications_business_id_fkey ( slug, name, rejection_reason )`
+       business:businesses!notifications_business_id_fkey ( id, slug, name, rejection_reason )`
     )
     .order("created_at", { ascending: false })
     .limit(50);
@@ -229,6 +231,31 @@ export default async function NotifikationerPage() {
                       <span className="block text-sm text-deep-900">
                         Stangen bøjer! Du har nået Flex-niveau {lvl.level}:{" "}
                         <span className="font-semibold text-deep-950">{lvl.name}</span>
+                      </span>
+                      <span className={`mt-0.5 block text-xs ${unread ? "font-semibold text-lure-500" : "text-deep-700"}`}>
+                        {timeAgo(n.created_at)}
+                      </span>
+                    </span>
+                    {unread && <span className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-lure-400" aria-label="Ulæst" />}
+                  </Link>
+                </li>
+              );
+            }
+
+            if (n.type === "business_admin") {
+              return (
+                <li key={n.id}>
+                  <Link
+                    href={href}
+                    className={`flex items-start gap-3 p-4 transition hover:bg-mist-50 ${unread ? "bg-lure-400/10" : ""}`}
+                  >
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-deep-900 text-lure-400">
+                      <Building2 className="h-5 w-5" aria-hidden />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm text-deep-900">
+                        <span className="font-semibold text-deep-950">{name}</span> har gjort dig til administrator af{" "}
+                        <span className="font-semibold text-deep-950">{n.business?.name ?? "en virksomhedsside"}</span>
                       </span>
                       <span className={`mt-0.5 block text-xs ${unread ? "font-semibold text-lure-500" : "text-deep-700"}`}>
                         {timeAgo(n.created_at)}
