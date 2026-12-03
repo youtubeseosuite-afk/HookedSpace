@@ -1,8 +1,9 @@
 // src/app/login/login-form.tsx
-// OPDATERET (oprettelse fra /erhverv gemmes på kontoen som flow=erhverv). Login-formular: log ind / opret profil med email og adgangskode, eller med Google.
+// OPDATERET (link til Glemt adgangskode eller email). Login-formular: log ind / opret profil med email og adgangskode, eller med Google.
 
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -190,8 +191,12 @@ export default function LoginForm({
             onChange={(e) => setPassword(e.target.value)}
             className="w-full rounded-lg border border-mist-100 bg-mist-50 px-3 py-2.5 text-deep-950 outline-none focus:border-deep-700 focus:bg-white"
           />
-          {mode === "signup" && (
+          {mode === "signup" ? (
             <p className="mt-1 text-xs text-deep-700">Mindst 8 tegn.</p>
+          ) : (
+            <Link href="/glemt" className="mt-1.5 inline-block text-xs font-medium text-deep-700 underline-offset-2 hover:text-deep-900 hover:underline">
+              Glemt adgangskode eller email?
+            </Link>
           )}
         </div>
 
