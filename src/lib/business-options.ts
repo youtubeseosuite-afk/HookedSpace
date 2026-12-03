@@ -1,5 +1,5 @@
 // src/lib/business-options.ts
-// NY FIL. Fælles typer, tekster og hjælpere til virksomhedssider (supabase/028_virksomheder.sql).
+// OPDATERET (CVR-nummer). Fælles typer, tekster og hjælpere til virksomhedssider (supabase/028_virksomheder.sql).
 // Kan bruges både på serveren og i browseren.
 
 export const BUSINESS_TYPES = [
@@ -30,6 +30,7 @@ export type Business = {
   slug: string;
   name: string;
   type: BusinessType;
+  cvr: string | null;
   description: string | null;
   logo_path: string | null;
   cover_path: string | null;
@@ -50,7 +51,7 @@ export type Business = {
 };
 
 export const BUSINESS_COLUMNS =
-  "id, slug, name, type, description, logo_path, cover_path, address, postal_code, city, region, phone, email, website, opening_hours, status, rejection_reason, followers_count, created_by, created_at, approved_at";
+  "id, slug, name, type, cvr, description, logo_path, cover_path, address, postal_code, city, region, phone, email, website, opening_hours, status, rejection_reason, followers_count, created_by, created_at, approved_at";
 
 export function businessImageUrl(path: string | null | undefined) {
   if (!path) return null;
@@ -70,3 +71,10 @@ export function websiteLabel(url: string | null | undefined) {
 
 // Begivenheder der tælles i statistikken (track_business_event)
 export type BusinessEvent = "view" | "website" | "phone" | "email" | "map" | "post_view";
+
+// CVR: 8 cifre. Krævet for alle typer undtagen forening.
+export function normalizeCvr(v: string | null | undefined) {
+  const digits = String(v ?? "").replace(/\D/g, "");
+  return digits === "" ? null : digits;
+}
+export const cvrRequired = (type: string | null | undefined) => !!type && type !== "forening";
