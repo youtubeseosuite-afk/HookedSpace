@@ -1,6 +1,7 @@
 // src/app/admin/virksomheder/actions.ts
 // NY FIL. Admin: godkend, afvis, luk eller genåbn en virksomhedsside.
-// Ejerne får en notifikation (og push) og en mail, når siden godkendes eller afvises.
+// Ejerne får en notifikation (og push), når siden godkendes eller afvises.
+// Mailen går til virksomhedens egen mail fra ansøgningen – eller til ejernes login-mail, hvis virksomheden ikke har en.
 
 "use server";
 
@@ -13,7 +14,7 @@ export type BusinessAdminState = { ok?: string; error?: string };
 const isId = (v: string) => /^[0-9a-f-]{36}$/i.test(v);
 
 async function notifyOwners(
-  business: { id: string; slug: string; name: string; rejection_reason: string | null },
+  business: { id: string; slug: string; name: string; email: string | null; rejection_reason: string | null },
   adminId: string,
   type: "business_approved" | "business_rejected"
 ) {
@@ -27,18 +28,22 @@ async function notifyOwners(
     .map((uid) => ({ user_id: uid, actor_id: adminId, type, business_id: business.id }));
   if (rows.length) await db.from("notifications").insert(rows);
 
-  // Mail til ejerne (deres login-mail)
+  // Mail: virksomhedens egen mail, ellers ejernes login-mail
   const mail =
     type === "business_approved"
       ? businessApprovedEmail(business.name, business.slug)
       : businessRejectedEmail(business.name, business.rejection_reason);
-  await Promise.all(
-    userIds.map(async (uid) => {
-      const { data } = await db.auth.admin.getUserById(uid);
-      const to = data?.user?.email;
-      if (to) await sendEmail({ to, ...mail });
-    })
-  );
+
+  let recipients: string[] = [];
+  if (business.email) {
+    recipients = [business.email.trim()];
+  } else {
+    const emails = await Promise.all(
+      userIds.map(async (uid) => (await db.auth.admin.getUserById(uid)).data?.user?.email ?? null)
+    );
+    recipients = emails.filter((e): e is string => !!e);
+  }
+  await Promise.all([...new Set(recipients.map((e) => e.toLowerCase()))].map((to) => sendEmail({ to, ...mail })));
 }
 
 function revalidate(slug?: string | null) {
@@ -57,7 +62,7 @@ export async function approveBusiness(_prev: BusinessAdminState, formData: FormD
     .from("businesses")
     .update({ status: "approved", approved_at: new Date().toISOString(), approved_by: admin.id, rejection_reason: null })
     .eq("id", id)
-    .select("id, slug, name, rejection_reason")
+    .select("id, slug, name, email, rejection_reason")
     .maybeSingle();
   if (error || !data) return { error: "Kunne ikke godkende." };
 
@@ -78,7 +83,7 @@ export async function rejectBusiness(_prev: BusinessAdminState, formData: FormDa
     .from("businesses")
     .update({ status: "rejected", rejection_reason: reason, approved_at: null, approved_by: null })
     .eq("id", id)
-    .select("id, slug, name, rejection_reason")
+    .select("id, slug, name, email, rejection_reason")
     .maybeSingle();
   if (error || !data) return { error: "Kunne ikke afvise." };
 
