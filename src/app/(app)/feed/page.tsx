@@ -1,5 +1,5 @@
 // src/app/(app)/feed/page.tsx
-// OPDATERET (gæster fra et invitationslink får en pop-up med det samme – ?inviteret=brugernavn). Gæster ser de 15 nyeste offentlige opslag.
+// OPDATERET (forslag til fiskere at følge, når man følger færre end 5). Gæster ser de 15 nyeste offentlige opslag.
 // Faner for medlemmer: "Nyeste" i tidsrækkefølge, og "Anbefalet" sorteret af algoritmen.
 // Anbefalet: venner, dit område, dine grupper og aktivitet vægtes sammen med alder (se supabase/012_feed_ranking.sql).
 
@@ -14,6 +14,8 @@ import PostCard from "@/components/post-card";
 import ChallengeCard from "@/components/challenge-card";
 import { FirstPostInvite, InviteFeedCard } from "@/components/invite-cta";
 import InviteWelcome from "@/components/invite-welcome";
+import FollowSuggestions from "@/components/follow-suggestions";
+import { getFollowSuggestions, type Suggestion } from "@/lib/follow-suggestions";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -114,6 +116,14 @@ export default async function FeedPage({
 
   const firstName = profile.display_name.split(" ")[0];
 
+  // Følger man færre end 5, vises forslag til fiskere at følge øverst i feedet
+  let suggestions: Suggestion[] = [];
+  if (isFirstPage) {
+    const supabase = await createClient();
+    const { count } = await supabase.from("follows").select("follower_id", { count: "exact", head: true }).eq("follower_id", profile.id);
+    if ((count ?? 0) < 5) suggestions = await getFollowSuggestions(supabase, profile.id, { limit: 8 });
+  }
+
   let posts;
   let nextHref: string | null = null;
   if (mode === "anbefalet") {
@@ -162,6 +172,8 @@ export default async function FeedPage({
           <ImagePlus className="h-6 w-6 text-reed-500" aria-hidden />
         </Link>
       )}
+
+      {suggestions.length > 0 && <FollowSuggestions meId={profile.id} suggestions={suggestions} variant="card" />}
 
       {isFirstPage && <ChallengeCard />}
 
