@@ -1,5 +1,5 @@
 // src/app/(app)/u/[username]/page.tsx
-// OPDATERET (knappen Besked). Profilside: navn, by, erfaring, bio, tællere, følg-knap,
+// OPDATERET (klik på følgere/følger viser listen i en pop-up). Profilside: navn, by, erfaring, bio, tællere, følg-knap,
 // fanen Opslag (badges, fiskepas, trofævæg, opslag) og fanen Billeder (galleri med alle brugerens billeder).
 
 import type { Metadata } from "next";
@@ -9,6 +9,7 @@ import { MapPin, Trophy, Fish, Settings, MessageCircle } from "lucide-react";
 import { getCurrentProfile, requireProfile } from "@/lib/auth";
 import GuestJoinButton, { GuestMessageButton } from "@/components/guest-join-button";
 import ProfileSavedArticles from "@/components/profile-saved-articles";
+import FollowList from "@/components/follow-list";
 import { createClient } from "@/lib/supabase/server";
 import { getPosts, type FeedPost } from "@/lib/posts";
 import PostCard from "@/components/post-card";
@@ -253,14 +254,7 @@ export default async function ProfilePage({
               <dt className="sr-only">Opslag</dt>
               <dd><span className="font-bold text-deep-950">{postsCountRes.count ?? 0}</span> <span className="text-deep-700">opslag</span></dd>
             </div>
-            <div>
-              <dt className="sr-only">Følgere</dt>
-              <dd><span className="font-bold text-deep-950">{followersRes.count ?? 0}</span> <span className="text-deep-700">følgere</span></dd>
-            </div>
-            <div>
-              <dt className="sr-only">Følger</dt>
-              <dd><span className="font-bold text-deep-950">{followingRes.count ?? 0}</span> <span className="text-deep-700">følger</span></dd>
-            </div>
+            <FollowList userId={user.id} followers={followersRes.count ?? 0} following={followingRes.count ?? 0} />
             <div>
               <dt className="sr-only">Flex</dt>
               <dd>
