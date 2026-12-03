@@ -1,5 +1,5 @@
 // src/app/velkommen/actions.ts
-// OPDATERET (virksomhedsforløb: uden erfaringsniveau, videre til ansøgningen). Server action der gemmer brugernavn, navn, by og erfaringsniveau og markerer profilen som færdig.
+// OPDATERET (efter opsætningen kommer forslag til fiskere at følge). Server action der gemmer brugernavn, navn, by og erfaringsniveau og markerer profilen som færdig.
 // Kom brugeren via /erhverv (cookien fm_flow=erhverv eller flow=erhverv på kontoen), springes erfaringsniveau over, og man sendes til /virksomhed/ny.
 
 "use server";
@@ -75,5 +75,6 @@ export async function saveOnboarding(
     cookieStore.delete("fm_flow");
     redirect("/virksomhed/ny");
   }
-  redirect("/feed");
+  // Trin 2: forslag til fiskere at følge (den der inviterede står øverst)
+  redirect(ref && ref !== username ? `/velkommen/foelg?ref=${encodeURIComponent(ref)}` : "/velkommen/foelg");
 }
