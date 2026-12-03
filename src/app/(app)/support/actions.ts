@@ -1,6 +1,8 @@
 // src/app/(app)/support/actions.ts
-// NY FIL. Kontaktformularen: tjekker felterne, gemmer henvendelsen i support_messages og sender en mail til mick@fiskoman.dk.
-// Svar på mailen går direkte til afsenderen (reply-to). Max 3 henvendelser pr. email i timen, og et skjult felt stopper simple spam-robotter.
+// OPDATERET (tickets i Beskeder). Kontaktformularen: tjekker felterne og opretter en ticket i support_messages.
+// Logget ind: beskeden lægges også i en samtale med @fiskomansupport, så svaret kommer i Beskeder.
+// Gæst: svaret sendes på mail fra admin. Du får en mail til mick@fiskoman.dk med link til ticketen.
+// Max 3 henvendelser pr. email i timen, og et skjult felt stopper simple spam-robotter.
 
 "use server";
 
@@ -9,8 +11,9 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail } from "@/lib/email";
 import { SUPPORT_TOPICS } from "./topics";
+import { ensureSupportConversation, getSupportAccountId } from "@/lib/support";
 
-export type SupportState = { ok: boolean; error?: string; fields?: Record<string, string> };
+export type SupportState = { ok: boolean; error?: string; fields?: Record<string, string>; conversationId?: string | null };
 
 const SUPPORT_TO = "mick@fiskoman.dk";
 
@@ -29,7 +32,7 @@ export async function sendSupport(_prev: SupportState, form: FormData): Promise<
   const topic = SUPPORT_TOPICS.find((t) => t.key === fields.topic);
   if (!topic) return { ok: false, error: "Vælg hvad det handler om.", fields };
   if (fields.message.length < 10) return { ok: false, error: "Beskeden er for kort. Skriv lidt mere.", fields };
-  if (fields.message.length > 4000) return { ok: false, error: "Beskeden er for lang (max 4000 tegn).", fields };
+  if (fields.message.length > 2000) return { ok: false, error: "Beskeden er for lang (max 2000 tegn).", fields };
 
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
@@ -53,16 +56,34 @@ export async function sendSupport(_prev: SupportState, form: FormData): Promise<
   const page = get("page").slice(0, 300) || null;
   const userAgent = (h.get("user-agent") ?? "").slice(0, 400) || null;
 
-  const { error } = await db.from("support_messages").insert({
-    user_id: userId,
-    name: fields.name,
-    email: fields.email,
-    topic: topic.key,
-    message: fields.message,
-    page,
-    user_agent: userAgent,
-  });
-  if (error) return { ok: false, error: "Beskeden kunne ikke sendes. Prøv igen om lidt.", fields };
+  // Logget ind: find eller opret samtalen med supportkontoen
+  let conversationId: string | null = null;
+  const supportId = userId && username ? await getSupportAccountId(db) : null;
+  if (userId && supportId && supportId !== userId) conversationId = await ensureSupportConversation(db, supportId, userId);
+
+  const { data: ticket, error } = await db
+    .from("support_messages")
+    .insert({
+      user_id: userId,
+      name: fields.name,
+      email: fields.email,
+      topic: topic.key,
+      message: fields.message,
+      page,
+      user_agent: userAgent,
+      conversation_id: conversationId,
+    })
+    .select("id")
+    .single();
+  if (error || !ticket) return { ok: false, error: "Beskeden kunne ikke sendes. Prøv igen om lidt.", fields };
+
+  // Beskeden i samtalen (efter ticketen, så den ikke opretter en ticket mere)
+  if (conversationId && userId) {
+    const { error: msgErr } = await db
+      .from("messages")
+      .insert({ conversation_id: conversationId, sender_id: userId, body: `${topic.label}: ${fields.message}`.slice(0, 2000) });
+    if (msgErr) conversationId = null;
+  }
 
   const rows = [
     ["Navn", fields.name],
@@ -81,9 +102,9 @@ export async function sendSupport(_prev: SupportState, form: FormData): Promise<
       .map(([k, v]) => `<tr><td style="padding:2px 12px 2px 0;color:#557"><b>${k}</b></td><td>${esc(v)}</td></tr>`)
       .join("")}</table>
 <div style="white-space:pre-wrap;border-left:3px solid #f5b83d;padding-left:12px">${esc(fields.message)}</div>
-<p style="color:#557;font-size:13px;margin-top:20px">Svar direkte på denne mail for at skrive til ${esc(fields.name)}.</p></div>`,
+<p style="margin-top:20px"><a href="https://fiskoman.dk/admin/support/${ticket.id}" style="color:#0b2233;font-weight:bold">Åbn ticketen i admin og svar</a></p></div>`,
     text: `${rows.map(([k, v]) => `${k}: ${v}`).join("\n")}\n\n${fields.message}`,
   });
 
-  return { ok: true };
+  return { ok: true, conversationId };
 }
