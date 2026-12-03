@@ -1,5 +1,5 @@
 // src/components/app-shell.tsx
-// OPDATERET (menupunktet Virksomheder). Desktop: Beskeder, Notifikationer, Ny Post og profilbillede i topbjælken; Log ud nederst i sidebaren. Gæster får samme menu; punkter der kræver profil åbner opret-profil-boksen. App-rammen: smal sidebar på tablet/desktop (ikoner, tekst ved hover) og topbar med burger-menu på mobil.
+// OPDATERET (søgefelt i topbjælken; Find fiskere er fjernet fra menuen). Desktop: Beskeder, Notifikationer, Ny Post og profilbillede i topbjælken; Log ud nederst i sidebaren. Gæster får samme menu; punkter der kræver profil åbner opret-profil-boksen. App-rammen: smal sidebar på tablet/desktop (ikoner, tekst ved hover) og topbar med burger-menu på mobil.
 
 "use client";
 
@@ -165,7 +165,6 @@ export default function AppShell({
         { href: "/auktioner", label: "GrejAuktionen", icon: Gavel },
         { href: "/virksomheder", label: "Virksomheder", icon: Building2 },
         { href: "/fiskeskole", label: "Fiskeskolen", icon: GraduationCap },
-        { href: "/opdag", label: "Find fiskere", icon: Search },
         { href: "/inviter", label: "Inviter venner", icon: UserPlus },
         { href: `/u/${username}`, label: "Min profil", icon: User },
         { href: "/faq", label: "FAQ", icon: HelpCircle },
@@ -201,6 +200,13 @@ export default function AppShell({
               </Link>
             ) : (
               <>
+                <Link
+                  href="/soeg"
+                  aria-label="Søg"
+                  className="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-deep-800"
+                >
+                  <Search className="h-6 w-6" />
+                </Link>
                 <Link
                   href="/beskeder"
                   aria-label={unreadMsgs > 0 ? `Beskeder, ${unreadMsgs} ulæste` : "Beskeder"}
@@ -350,9 +356,21 @@ export default function AppShell({
       {/* ---------- Tablet/desktop: topbjælke (kun for brugere) ---------- */}
       {!guest && (
         <header className="fixed left-16 right-0 top-0 z-40 hidden h-14 items-center justify-end gap-1 border-b border-mist-100 bg-white/95 px-4 backdrop-blur md:flex">
+          <form action="/soeg" method="get" role="search" className="mr-auto w-full max-w-sm">
+            <label className="flex items-center gap-2 rounded-full bg-mist-50 px-3 ring-1 ring-mist-100 focus-within:bg-white focus-within:ring-deep-700">
+              <Search className="h-4 w-4 shrink-0 text-deep-700" aria-hidden />
+              <input
+                key={pathname}
+                name="q"
+                placeholder="Søg efter fiskere, virksomheder og grupper"
+                aria-label="Søg"
+                className="w-full bg-transparent py-2 text-sm text-deep-950 outline-none placeholder:text-deep-700/70"
+              />
+            </label>
+          </form>
           <Link
             href="/post/ny"
-            className="mr-2 flex items-center gap-2 rounded-lg bg-lure-400 px-3 py-1.5 text-sm font-bold text-deep-950 hover:bg-lure-500"
+            className="ml-4 mr-2 flex items-center gap-2 rounded-lg bg-lure-400 px-3 py-1.5 text-sm font-bold text-deep-950 hover:bg-lure-500"
           >
             <PlusCircle className="h-4 w-4" aria-hidden />
             Ny Post
