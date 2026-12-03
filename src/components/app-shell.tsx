@@ -1,5 +1,5 @@
 // src/components/app-shell.tsx
-// OPDATERET ("Inviter venner" i menuen). Desktop: Beskeder, Notifikationer, Ny Post og profilbillede i topbjælken; Log ud nederst i sidebaren. Gæster får samme menu; punkter der kræver profil åbner opret-profil-boksen. App-rammen: smal sidebar på tablet/desktop (ikoner, tekst ved hover) og topbar med burger-menu på mobil.
+// OPDATERET (menupunktet Virksomheder). Desktop: Beskeder, Notifikationer, Ny Post og profilbillede i topbjælken; Log ud nederst i sidebaren. Gæster får samme menu; punkter der kræver profil åbner opret-profil-boksen. App-rammen: smal sidebar på tablet/desktop (ikoner, tekst ved hover) og topbar med burger-menu på mobil.
 
 "use client";
 
@@ -19,6 +19,7 @@ import {
   Bell,
   HelpCircle,
   Gavel,
+  Building2,
   GraduationCap,
   LogIn,
   UserPlus,
@@ -146,6 +147,7 @@ export default function AppShell({
         { href: "/beskeder", label: "Beskeder", icon: MessageCircle, join: "Opret en gratis profil for at skrive med andre lystfiskere." },
         { href: "/grupper", label: "Grupper", icon: Users },
         { href: "/auktioner", label: "GrejAuktionen", icon: Gavel },
+        { href: "/virksomheder", label: "Virksomheder", icon: Building2 },
         { href: "/fiskeskole", label: "Fiskeskolen", icon: GraduationCap },
         { href: "/faq", label: "FAQ", icon: HelpCircle },
       ]
@@ -161,6 +163,7 @@ export default function AppShell({
         },
         { href: "/grupper", label: "Grupper", icon: Users },
         { href: "/auktioner", label: "GrejAuktionen", icon: Gavel },
+        { href: "/virksomheder", label: "Virksomheder", icon: Building2 },
         { href: "/fiskeskole", label: "Fiskeskolen", icon: GraduationCap },
         { href: "/opdag", label: "Find fiskere", icon: Search },
         { href: "/inviter", label: "Inviter venner", icon: UserPlus },
