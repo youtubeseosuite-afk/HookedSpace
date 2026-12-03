@@ -1,5 +1,5 @@
 // src/app/(app)/post/ny/post-form.tsx
-// OPDATERET (efter brugerens første opslag vises "Inviter dine fiskemakkere" i feedet). Opslagsformularen: tekst, op til 5 billeder, følelse, sted, tag venner, valgfri fangstdetaljer og synlighed.
+// OPDATERET (kan postes som virksomhed; efter brugerens første opslag vises "Inviter dine fiskemakkere" i feedet). Opslagsformularen: tekst, op til 5 billeder, følelse, sted, tag venner, valgfri fangstdetaljer og synlighed.
 
 "use client";
 
@@ -8,11 +8,14 @@ import { useRouter } from "next/navigation";
 import { ImagePlus, UserPlus, Smile, MapPin, Fish, X, Globe, Users, Lock, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { compressImage, type CompressedImage } from "@/lib/image";
+import { businessImageUrl } from "@/lib/business-options";
 import { FEELINGS, getFeeling, type FeelingKey } from "@/lib/feelings";
 
 export type Species = { id: number; name: string; water_type: "salt" | "fersk" | "begge" };
 export type PostGroup = { id: string; slug: string; name: string; privacy: "public" | "private" };
 export type Friend = { id: string; username: string; display_name: string | null; avatar_url: string | null };
+// Godkendte virksomheder, brugeren kan poste som
+export type PostAsBusiness = { id: string; slug: string; name: string; logo_path: string | null };
 
 type Panel = "feeling" | "location" | "tags" | "catch" | null;
 type Visibility = "public" | "followers" | "private";
@@ -69,6 +72,8 @@ export default function PostForm({
   friends,
   group = null,
   existing = null,
+  businesses = [],
+  initialBusinessId = null,
 }: {
   userId: string;
   displayName: string;
@@ -77,6 +82,8 @@ export default function PostForm({
   friends: Friend[];
   group?: PostGroup | null;
   existing?: EditablePost | null;
+  businesses?: PostAsBusiness[];
+  initialBusinessId?: string | null;
 }) {
   const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -102,6 +109,16 @@ export default function PostForm({
   const [panel, setPanel] = useState<Panel>(null);
 
   const [isCatch, setIsCatch] = useState(Boolean(existing?.species_id));
+  // Post som virksomhed (kun nye opslag, ikke i grupper)
+  const canPostAsBusiness = !existing && !group && businesses.length > 0;
+  const [asBusinessId, setAsBusinessId] = useState<string | null>(
+    canPostAsBusiness && businesses.some((b) => b.id === initialBusinessId) ? initialBusinessId : null
+  );
+  const asBusiness = businesses.find((b) => b.id === asBusinessId) ?? null;
+  const postAsOptions = [
+    { id: null as string | null, name: displayName, logo: avatarUrl },
+    ...businesses.map((b) => ({ id: b.id as string | null, name: b.name, logo: businessImageUrl(b.logo_path) })),
+  ];
   const [speciesId, setSpeciesId] = useState(existing?.species_id ? String(existing.species_id) : "");
   const [weight, setWeight] = useState(fmt(existing?.weight_kg ?? null));
   const [length, setLength] = useState(fmt(existing?.length_cm ?? null));
@@ -202,8 +219,9 @@ export default function PostForm({
         body: text || null,
         feeling,
         location_name: location.trim() || null,
-        visibility: group ? "public" : visibility,
+        visibility: group || asBusiness ? "public" : visibility,
         group_id: group ? group.id : null,
+        business_id: asBusiness ? asBusiness.id : null,
         species_id: isCatch ? Number(speciesId) : null,
         weight_kg: isCatch ? parseDecimal(weight) : null,
         length_cm: isCatch ? parseDecimal(length) : null,
@@ -259,12 +277,12 @@ export default function PostForm({
 
     // Første opslag nogensinde? Så viser feedet en opfordring til at invitere venner
     let first = false;
-    if (!group) {
+    if (!group && !asBusiness) {
       const { count } = await supabase.from("posts").select("id", { count: "exact", head: true }).eq("user_id", userId);
       first = count === 1;
     }
 
-    router.push(group ? `/g/${group.slug}` : first ? "/feed?foerste=1" : "/feed");
+    router.push(group ? `/g/${group.slug}` : asBusiness ? `/v/${asBusiness.slug}` : first ? "/feed?foerste=1" : "/feed");
     router.refresh();
   }
 
@@ -356,12 +374,42 @@ export default function PostForm({
 
   return (
     <div className="rounded-2xl bg-white shadow-sm ring-1 ring-mist-100">
+      {/* Post som: dig selv eller en af dine virksomheder */}
+      {canPostAsBusiness && (
+        <div className="flex flex-wrap items-center gap-2 border-b border-mist-100 px-4 py-3">
+          <span className="text-xs font-medium text-deep-700">Post som</span>
+          {postAsOptions.map((o) => (
+            <button
+              key={o.id ?? "me"}
+              type="button"
+              onClick={() => setAsBusinessId(o.id)}
+              className={`flex items-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-xs font-semibold ring-1 transition ${
+                asBusinessId === o.id ? "bg-deep-900 text-white ring-deep-900" : "bg-white text-deep-900 ring-mist-100 hover:bg-mist-50"
+              }`}
+            >
+              {o.logo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={o.logo} alt="" className="h-6 w-6 rounded-full object-cover" referrerPolicy="no-referrer" />
+              ) : (
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-reed-500 text-[10px] text-white">
+                  {o.name.charAt(0).toUpperCase()}
+                </span>
+              )}
+              {o.name}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Top: avatar, navn og synlighed */}
       <div className="flex items-center gap-3 p-4">
-        <Avatar name={displayName} url={avatarUrl} />
+        <Avatar
+          name={asBusiness ? asBusiness.name : displayName}
+          url={asBusiness ? businessImageUrl(asBusiness.logo_path) : avatarUrl}
+        />
         <div className="min-w-0 flex-1">
           <p className="text-sm text-deep-950">
-            <span className="font-semibold">{displayName}</span>
+            <span className="font-semibold">{asBusiness ? asBusiness.name : displayName}</span>
             {feelingObj && (
               <span className="text-deep-700">
                 {" "}føler sig {feelingObj.emoji} <span className="font-medium text-deep-900">{feelingObj.label}</span>
@@ -378,7 +426,12 @@ export default function PostForm({
               </span>
             )}
           </p>
-          {group ? (
+          {asBusiness ? (
+            <p className="mt-1 inline-flex items-center gap-1 rounded-md bg-deep-900 px-2 py-0.5 text-xs font-medium text-mist-50">
+              <Globe className="h-3.5 w-3.5" aria-hidden />
+              Offentligt · vises på <span className="font-semibold text-lure-400">{asBusiness.name}</span>s side
+            </p>
+          ) : group ? (
             <p className="mt-1 inline-flex items-center gap-1 rounded-md bg-deep-900 px-2 py-0.5 text-xs font-medium text-mist-50">
               {group.privacy === "private" ? <Lock className="h-3.5 w-3.5" aria-hidden /> : <Globe className="h-3.5 w-3.5" aria-hidden />}
               I gruppen <span className="font-semibold text-lure-400">{group.name}</span>
@@ -400,7 +453,7 @@ export default function PostForm({
             ))}
           </div>
           )}
-          {!group && (
+          {!group && !asBusiness && (
             <p className="mt-1 text-xs text-deep-700">{VISIBILITY.find((v) => v.value === visibility)?.hint}</p>
           )}
         </div>

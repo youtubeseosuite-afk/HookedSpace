@@ -1,11 +1,11 @@
 // src/app/(app)/virksomhed/[id]/page.tsx
-// OPDATERET (statistik for godkendte sider). Kontrolpanel for én virksomhedsside: status, link til den offentlige side, statistik og redigering
+// OPDATERET (knappen Lav opslag som virksomheden). Kontrolpanel for én virksomhedsside: status, link til den offentlige side, statistik og redigering
 // af logo, cover og oplysninger. Kun virksomhedens administratorer kan åbne siden.
 
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, PlusCircle } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { BUSINESS_COLUMNS, BUSINESS_STATUS_LABEL, type Business } from "@/lib/business-options";
@@ -39,12 +39,20 @@ export default async function BusinessDashboard({ params }: { params: Promise<{ 
           </p>
         </div>
         {b.status === "approved" && (
-          <Link
-            href={`/v/${b.slug}`}
-            className="flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-deep-900 ring-1 ring-mist-100 hover:bg-mist-50"
-          >
-            Se siden <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-          </Link>
+          <div className="flex gap-2">
+            <Link
+              href={`/post/ny?som=${b.id}`}
+              className="flex items-center gap-1.5 rounded-lg bg-lure-400 px-3 py-2 text-sm font-bold text-deep-950 hover:bg-lure-500"
+            >
+              <PlusCircle className="h-4 w-4" aria-hidden /> Lav opslag
+            </Link>
+            <Link
+              href={`/v/${b.slug}`}
+              className="flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-deep-900 ring-1 ring-mist-100 hover:bg-mist-50"
+            >
+              Se siden <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+            </Link>
+          </div>
         )}
       </div>
 

@@ -1,19 +1,19 @@
 // src/app/(app)/post/ny/page.tsx
-// OPDATERET (?gruppe=<adresse> skriver opslaget i en gruppe, hvis du er medlem). Siden "Ny Post". Henter arter og brugerens venner (gensidig følg) og viser opslagsformularen.
+// OPDATERET (post som virksomhed – ?som=<id>; ?gruppe=<adresse> skriver opslaget i en gruppe, hvis du er medlem). Siden "Ny Post". Henter arter og brugerens venner (gensidig følg) og viser opslagsformularen.
 
 import type { Metadata } from "next";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
-import PostForm, { type Friend, type Species, type PostGroup } from "./post-form";
+import PostForm, { type Friend, type Species, type PostGroup, type PostAsBusiness } from "./post-form";
 
 export const metadata: Metadata = {
   title: "Ny Post",
 };
 
-export default async function NyPostPage({ searchParams }: { searchParams: Promise<{ gruppe?: string }> }) {
+export default async function NyPostPage({ searchParams }: { searchParams: Promise<{ gruppe?: string; som?: string }> }) {
   const profile = await requireProfile();
-  const { gruppe } = await searchParams;
+  const { gruppe, som } = await searchParams;
   const supabase = await createClient();
 
   // Opslag i en gruppe: kun hvis du er aktivt medlem
@@ -32,6 +32,14 @@ export default async function NyPostPage({ searchParams }: { searchParams: Promi
       else notMember = true;
     }
   }
+
+  // Godkendte virksomheder, du administrerer (til "Post som")
+  const { data: memberRows } = await supabase.from("business_members").select("business_id").eq("user_id", profile.id);
+  const bizIds = (memberRows ?? []).map((r) => r.business_id as string);
+  const { data: bizData } = bizIds.length
+    ? await supabase.from("businesses").select("id, slug, name, logo_path").in("id", bizIds).eq("status", "approved").order("name")
+    : { data: [] };
+  const businesses = (bizData ?? []) as PostAsBusiness[];
 
   const [{ data: species }, { data: following }, { data: followers }] = await Promise.all([
     supabase.from("species").select("id, name, water_type").order("name"),
@@ -71,6 +79,8 @@ export default async function NyPostPage({ searchParams }: { searchParams: Promi
         avatarUrl={profile.avatar_url}
         species={(species ?? []) as Species[]}
         friends={friends}
+        businesses={businesses}
+        initialBusinessId={som ?? null}
       />
     </main>
   );
