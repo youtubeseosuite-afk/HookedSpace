@@ -1,5 +1,5 @@
 // src/app/velkommen/page.tsx
-// OPDATERET (virksomhedsudgave, når man kommer fra /erhverv). Velkomstside efter første login. Brugere med færdig profil sendes videre til feedet.
+// OPDATERET (virksomhedsudgave via cookie eller kontoens oplysninger fra /erhverv). Velkomstside efter første login. Brugere med færdig profil sendes videre til feedet.
 
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
@@ -24,7 +24,8 @@ export default async function VelkommenPage() {
     .eq("id", userId)
     .single();
 
-  const business = (await cookies()).get("fm_flow")?.value === "erhverv";
+  const meta = (claimsData?.claims?.user_metadata ?? {}) as { flow?: string };
+  const business = (await cookies()).get("fm_flow")?.value === "erhverv" || meta.flow === "erhverv";
   if (profile?.onboarded) redirect(business ? "/virksomhed/ny" : "/feed");
 
   return (

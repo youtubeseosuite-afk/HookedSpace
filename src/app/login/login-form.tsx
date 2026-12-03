@@ -1,5 +1,5 @@
 // src/app/login/login-form.tsx
-// OPDATERET (ukendte fejl vises med Supabases egen tekst, så de kan findes). Login-formular: log ind / opret profil med email og adgangskode, eller med Google.
+// OPDATERET (oprettelse fra /erhverv gemmes på kontoen som flow=erhverv). Login-formular: log ind / opret profil med email og adgangskode, eller med Google.
 
 "use client";
 
@@ -98,7 +98,12 @@ export default function LoginForm({
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
-      options: { emailRedirectTo: callbackUrl() },
+      // Kommer man fra /erhverv (next = /virksomhed/...), gemmes det på kontoen,
+      // så opsætningen bliver virksomhedsudgaven – også hvis bekræftelsesmailen åbnes i en anden browser
+      options: {
+        emailRedirectTo: callbackUrl(),
+        ...(next.startsWith("/virksomhed") ? { data: { flow: "erhverv" } } : {}),
+      },
     });
     setLoading(false);
 

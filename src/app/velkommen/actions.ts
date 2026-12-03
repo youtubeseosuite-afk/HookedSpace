@@ -1,6 +1,6 @@
 // src/app/velkommen/actions.ts
 // OPDATERET (virksomhedsforløb: uden erfaringsniveau, videre til ansøgningen). Server action der gemmer brugernavn, navn, by og erfaringsniveau og markerer profilen som færdig.
-// Kom brugeren via /erhverv (cookien fm_flow=erhverv), springes erfaringsniveau over, og man sendes til /virksomhed/ny.
+// Kom brugeren via /erhverv (cookien fm_flow=erhverv eller flow=erhverv på kontoen), springes erfaringsniveau over, og man sendes til /virksomhed/ny.
 
 "use server";
 
@@ -24,7 +24,12 @@ export async function saveOnboarding(
   const city = String(formData.get("city") ?? "").trim();
   const experience_level = String(formData.get("experience_level") ?? "");
   const cookieStore = await cookies();
-  const business = cookieStore.get("fm_flow")?.value === "erhverv";
+  const supabase = await createClient();
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const userId = claimsData?.claims?.sub;
+  if (!userId) redirect("/login");
+  const meta = (claimsData?.claims?.user_metadata ?? {}) as { flow?: string };
+  const business = cookieStore.get("fm_flow")?.value === "erhverv" || meta.flow === "erhverv";
 
   const fieldErrors: OnboardingState["fieldErrors"] = {};
   if (!/^[a-z0-9_]{3,20}$/.test(username)) {
@@ -40,11 +45,6 @@ export async function saveOnboarding(
     fieldErrors.experience_level = "Vælg dit erfaringsniveau.";
   }
   if (Object.keys(fieldErrors).length > 0) return { fieldErrors };
-
-  const supabase = await createClient();
-  const { data: claimsData } = await supabase.auth.getClaims();
-  const userId = claimsData?.claims?.sub;
-  if (!userId) redirect("/login");
 
   const { error } = await supabase
     .from("profiles")
