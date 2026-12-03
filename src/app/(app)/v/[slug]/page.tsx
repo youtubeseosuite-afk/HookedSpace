@@ -1,12 +1,14 @@
 // src/app/(app)/v/[slug]/page.tsx
-// NY FIL. Offentlig virksomhedsside: coverbillede, logo, navn, type, by, følg-knap, kontaktinfo
-// (hjemmeside, telefon, mail, kort), beskrivelse og åbningstider. Kan findes på Google (med LocalBusiness-data).
+// OPDATERET (virksomhedens opslag nederst + knappen Lav opslag). Offentlig virksomhedsside: coverbillede, logo, navn, type, by, følg-knap, kontaktinfo
+// (hjemmeside, telefon, mail, kort), beskrivelse, åbningstider og opslag. Kan findes på Google (med LocalBusiness-data).
 // Sider, der afventer godkendelse, kan kun ses af virksomhedens egne administratorer (og admin).
 
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Clock, Globe, Mail, MapPin, Pencil, Phone, Users } from "lucide-react";
+import { Clock, Globe, Mail, MapPin, Pencil, Phone, PlusCircle, Users } from "lucide-react";
+import { getPosts } from "@/lib/posts";
+import PostCard from "@/components/post-card";
 import { getCurrentProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -77,6 +79,7 @@ export default async function BusinessPage({ params }: { params: Promise<Params>
       ])
     : [{ data: null }, { data: null }];
   const isMember = !!member;
+  const { posts } = b.status === "approved" ? await getPosts({ businessId: b.id, limit: 20 }) : { posts: [] };
 
   const logo = businessImageUrl(b.logo_path);
   const cover = businessImageUrl(b.cover_path);
@@ -244,6 +247,29 @@ export default async function BusinessPage({ params }: { params: Promise<Params>
               </h2>
               <p className="whitespace-pre-line text-sm text-deep-800">{b.opening_hours}</p>
             </div>
+          )}
+        </section>
+      )}
+      {/* Opslag */}
+      {b.status === "approved" && (
+        <section className="space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-semibold text-deep-900">Opslag</h2>
+            {isMember && (
+              <Link
+                href={`/post/ny?som=${b.id}`}
+                className="flex items-center gap-1.5 rounded-lg bg-lure-400 px-3 py-2 text-sm font-bold text-deep-950 hover:bg-lure-500"
+              >
+                <PlusCircle className="h-4 w-4" aria-hidden /> Lav opslag
+              </Link>
+            )}
+          </div>
+          {posts.length === 0 ? (
+            <p className="rounded-2xl bg-white p-6 text-center text-sm text-deep-700 shadow-sm ring-1 ring-mist-100">
+              {isMember ? "I har ikke lavet nogen opslag endnu. Fortæl om nyheder, udsætninger eller tilbud." : "Ingen opslag endnu."}
+            </p>
+          ) : (
+            posts.map((post) => <PostCard key={post.id} post={post} />)
           )}
         </section>
       )}

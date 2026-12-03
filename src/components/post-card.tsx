@@ -1,5 +1,5 @@
 // src/components/post-card.tsx
-// OPDATERET (viser auktioner fra GrejAuktionen, der er delt i feedet). Viser ét opslag: forfatter, følelse, taggede venner, sted, tekst, fangstdetaljer, billeder (1–5), reaktioner, kommentarer og deling.
+// OPDATERET (opslag som virksomhed vises med virksomhedens logo og navn). Viser ét opslag: forfatter, følelse, taggede venner, sted, tekst, fangstdetaljer, billeder (1–5), reaktioner, kommentarer og deling.
 
 import Link from "next/link";
 import { Globe, Users, Lock, Fish, Trophy, MapPin, Repeat2, ChevronRight, GraduationCap, Gavel } from "lucide-react";
@@ -10,6 +10,7 @@ import PostMenu from "@/components/post-menu";
 import FlexBadge from "@/components/flex-badge";
 import { articleCategory, articleImageUrl, articlePath } from "@/lib/article-options";
 import { auctionImageUrl, kr } from "@/lib/auction-options";
+import { businessImageUrl } from "@/lib/business-options";
 
 function Avatar({ name, url, small = false }: { name: string; url: string | null; small?: boolean }) {
   const size = small ? "h-8 w-8 text-xs" : "h-10 w-10 text-sm";
@@ -117,17 +118,28 @@ function PostHeader({
       : "Offentlig gruppe"
     : VIS_LABEL[post.visibility];
 
+  // Opslag som virksomhed: virksomhedens logo og navn i stedet for personens
+  const biz = post.business ?? null;
+  const headName = biz ? biz.name : name;
+  const headHref = biz ? `/v/${biz.slug}` : `/u/${post.author.username}`;
+  const headAvatar = biz ? businessImageUrl(biz.logo_path) : post.author.avatar_url;
+
   return (
     <header className={`flex gap-3 ${small ? "p-3" : "p-4"}`}>
-      <Link href={`/u/${post.author.username}`}>
-        <Avatar name={name} url={post.author.avatar_url} small={small} />
+      <Link href={headHref}>
+        <Avatar name={headName} url={headAvatar} small={small} />
       </Link>
       <div className="min-w-0 flex-1">
         <p className="text-sm leading-snug text-deep-700">
-          <Link href={`/u/${post.author.username}`} className="font-semibold text-deep-950 hover:underline">
-            {name}
+          <Link href={headHref} className="font-semibold text-deep-950 hover:underline">
+            {headName}
           </Link>
-          {typeof post.author.flex === "number" && (
+          {biz && (
+            <span className="ml-1.5 inline-block rounded bg-deep-900 px-1.5 py-px align-[1px] text-[10px] font-semibold uppercase tracking-wide text-lure-400">
+              Virksomhed
+            </span>
+          )}
+          {!biz && typeof post.author.flex === "number" && (
             <span className="ml-1.5 inline-block align-[-2px]">
               <FlexBadge points={post.author.flex} size="xs" />
             </span>

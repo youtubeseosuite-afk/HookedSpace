@@ -1,5 +1,5 @@
 // src/lib/posts.ts
-// OPDATERET (opslag kan indeholde en delt auktion fra GrejAuktionen). Henter opslag (nyeste først, 10 ad gangen) og bygger billed-URL'er.
+// OPDATERET (opslag som virksomhed; opslag kan indeholde en delt auktion fra GrejAuktionen). Henter opslag (nyeste først, 10 ad gangen) og bygger billed-URL'er.
 // Row Level Security i databasen bestemmer, hvilke opslag brugeren må se.
 
 import { cache } from "react";
@@ -56,6 +56,8 @@ export type FeedPost = {
   } | null;
   // Gruppen opslaget er skrevet i (null = almindeligt opslag)
   group: { slug: string; name: string; privacy: "public" | "private" } | null;
+  // Virksomheden, opslaget er lavet som (null = almindeligt opslag)
+  business: { slug: string; name: string; logo_path: string | null } | null;
   // Hvorfor opslaget vises i det anbefalede feed (friend, following, group, local, region, tagged)
   reason?: string | null;
 };
@@ -72,6 +74,7 @@ const POST_SELECT = `
   post_reactions ( count ),
   post_comments ( count ),
   group:groups!posts_group_id_fkey ( slug, name, privacy ),
+  business:businesses!posts_business_id_fkey ( slug, name, logo_path ),
   shared_article:articles!posts_shared_article_id_fkey ( id, slug, category, title, teaser, cover_path, reading_minutes ),
   shared_auction:auctions!posts_shared_auction_id_fkey (
     id, title, status, start_price, current_price, final_price, buy_now_price, bid_count, ends_at,
@@ -118,6 +121,7 @@ type GetPostsOptions = {
   feedGroupIds?: string[];
   before?: string;
   userId?: string;
+  businessId?: string;
   trophiesOnly?: boolean;
   limit?: number;
 };
@@ -130,6 +134,7 @@ export async function getPosts({
   feedGroupIds,
   before,
   userId,
+  businessId,
   trophiesOnly,
   limit = FEED_PAGE_SIZE,
 }: GetPostsOptions = {}) {
@@ -154,6 +159,7 @@ export async function getPosts({
   }
   if (before) query = query.lt("created_at", before);
   if (userId) query = query.eq("user_id", userId);
+  if (businessId) query = query.eq("business_id", businessId);
   if (trophiesOnly) query = query.eq("is_trophy", true);
 
   const { data, error } = await query;
