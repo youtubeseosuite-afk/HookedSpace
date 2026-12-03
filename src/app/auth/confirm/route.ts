@@ -1,5 +1,5 @@
 // src/app/auth/confirm/route.ts
-// NY FIL. Linket i bekræftelsesmailen (og "glemt adgangskode") lander her: ?token_hash=...&type=email
+// OPDATERET (glemt adgangskode sender til /nyt-adgangskode). Linket i bekræftelsesmailen (og "glemt adgangskode") lander her: ?token_hash=...&type=email
 // Bekræfter mailen hos Supabase, logger brugeren ind og sender videre til /velkommen (eller ?next=).
 
 import { NextResponse } from "next/server";
@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type") as EmailOtpType | null;
-  const nextParam = searchParams.get("next") ?? (type === "recovery" ? "/indstillinger" : "/velkommen");
+  const nextParam = searchParams.get("next") ?? (type === "recovery" ? "/nyt-adgangskode" : "/velkommen");
   // Kun interne stier
   const next = nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/velkommen";
 
