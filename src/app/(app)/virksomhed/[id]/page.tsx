@@ -1,0 +1,65 @@
+// src/app/(app)/virksomhed/[id]/page.tsx
+// NY FIL. Kontrolpanel for én virksomhedsside: status, link til den offentlige side og redigering
+// af logo, cover og oplysninger. Kun virksomhedens administratorer kan åbne siden.
+
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ExternalLink } from "lucide-react";
+import { requireProfile } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { BUSINESS_COLUMNS, BUSINESS_STATUS_LABEL, type Business } from "@/lib/business-options";
+import EditForm from "./edit-form";
+
+export const metadata: Metadata = { title: "Kontrolpanel", robots: { index: false, follow: false } };
+
+export default async function BusinessDashboard({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+
+  const me = await requireProfile();
+  const supabase = await createClient();
+  const [{ data: member }, { data }] = await Promise.all([
+    supabase.from("business_members").select("role").eq("business_id", id).eq("user_id", me.id).maybeSingle(),
+    supabase.from("businesses").select(BUSINESS_COLUMNS).eq("id", id).maybeSingle(),
+  ]);
+  if (!member || !data) notFound();
+  const b = data as Business;
+
+  return (
+    <main className="mx-auto max-w-2xl space-y-4 px-4 py-6 sm:py-8">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-lure-500">Kontrolpanel</p>
+          <h1 className="text-2xl font-bold text-deep-900">{b.name}</h1>
+          <p className="text-sm text-deep-700">
+            Status: <span className="font-medium text-deep-950">{BUSINESS_STATUS_LABEL[b.status]}</span> · {b.followers_count}{" "}
+            {b.followers_count === 1 ? "følger" : "følgere"}
+          </p>
+        </div>
+        {b.status === "approved" && (
+          <Link
+            href={`/v/${b.slug}`}
+            className="flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-deep-900 ring-1 ring-mist-100 hover:bg-mist-50"
+          >
+            Se siden <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+          </Link>
+        )}
+      </div>
+
+      {b.status === "pending" && (
+        <p className="rounded-xl bg-lure-400/20 px-4 py-3 text-sm text-deep-900 ring-1 ring-lure-400/40">
+          Siden afventer godkendelse. I kan godt tilføje logo, cover og oplysninger imens.
+        </p>
+      )}
+      {b.status === "rejected" && (
+        <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">
+          Ansøgningen blev afvist{b.rejection_reason ? `: ${b.rejection_reason}` : "."} Retter I oplysningerne og gemmer,
+          bliver siden sendt til godkendelse igen.
+        </p>
+      )}
+
+      <EditForm business={b} />
+    </main>
+  );
+}
