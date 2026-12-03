@@ -1,5 +1,5 @@
 // src/lib/email.ts
-// NY FIL. Sender mails fra FiskoMan via Resend (domænet fiskoman.dk er sat op hos Resend).
+// OPDATERET (sendEmailBatch til nyhedsmails, med afmeldings-headers). Sender mails fra FiskoMan via Resend (domænet fiskoman.dk er sat op hos Resend).
 // Kræver RESEND_API_KEY i Vercel. Mangler nøglen, eller fejler Resend, sker der ingenting – mail må aldrig stoppe en handling.
 // Kun til serveren.
 
@@ -7,6 +7,43 @@ const FROM = "FiskoMan <noreply@fiskoman.dk>";
 const SITE = "https://fiskoman.dk";
 
 type SendArgs = { to: string; subject: string; html: string; text: string; replyTo?: string };
+
+// Nyhedsmails: op til 100 pr. kald til Resend. Hver mail får List-Unsubscribe, så Gmail/Outlook viser "Afmeld".
+export type BatchMail = { to: string; subject: string; html: string; text: string; unsubscribeUrl: string };
+
+export async function sendEmailBatch(mails: BatchMail[]): Promise<number> {
+  const key = process.env.RESEND_API_KEY;
+  if (!key || !mails.length) return 0;
+  let sent = 0;
+  for (let i = 0; i < mails.length; i += 100) {
+    const chunk = mails.slice(i, i + 100);
+    try {
+      const res = await fetch("https://api.resend.com/emails/batch", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        body: JSON.stringify(
+          chunk.map((m) => ({
+            from: FROM,
+            to: [m.to],
+            subject: m.subject,
+            html: m.html,
+            text: m.text,
+            reply_to: "mick@fiskoman.dk",
+            headers: {
+              "List-Unsubscribe": `<${m.unsubscribeUrl.replace("/afmeld?", "/api/afmeld?")}>`,
+              "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+            },
+          }))
+        ),
+        signal: AbortSignal.timeout(20000),
+      });
+      if (res.ok) sent += chunk.length;
+    } catch {
+      // Næste bunke prøves alligevel
+    }
+  }
+  return sent;
+}
 
 export async function sendEmail({ to, subject, html, text, replyTo }: SendArgs): Promise<boolean> {
   const key = process.env.RESEND_API_KEY;
