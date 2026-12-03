@@ -1,5 +1,5 @@
 // src/app/(app)/notifikationer/page.tsx
-// OPDATERET (virksomhedsside godkendt/afvist). Liste over notifikationer (reaktioner, kommentarer, tags, delinger, nye følgere, badges og auktioner).
+// OPDATERET (auktion tabt). Liste over notifikationer (reaktioner, kommentarer, tags, delinger, nye følgere, badges og auktioner).
 // Ulæste markeres med en prik og bliver markeret som læst, når siden åbnes.
 
 import type { Metadata } from "next";
@@ -30,6 +30,7 @@ type NotificationType =
   | "auction_won"
   | "auction_sold"
   | "auction_unsold"
+  | "auction_lost"
   | "auction_message"
   | "auction_rating"
   | "article_comment"
@@ -131,6 +132,7 @@ function TypeIcon({ type }: { type: NotificationType }) {
     case "auction_won":
     case "auction_sold":
     case "auction_unsold":
+    case "auction_lost":
     case "auction_message":
     case "auction_rating":
       return null;
@@ -294,6 +296,8 @@ export default async function NotifikationerPage() {
                   <><b className="text-deep-950">{title}</b> er solgt for {price} kr. Skriv til køberen og aftal betaling og afhentning.</>
                 ) : n.type === "auction_unsold" ? (
                   <><b className="text-deep-950">{title}</b> sluttede uden bud.</>
+                ) : n.type === "auction_lost" ? (
+                  <>Auktionen på <b className="text-deep-950">{title}</b> er slut. En anden vandt med {price} kr.</>
                 ) : n.type === "auction_message" ? (
                   <><b className="text-deep-950">{name}</b> har skrevet til dig om <b className="text-deep-950">{title}</b>.</>
                 ) : (
