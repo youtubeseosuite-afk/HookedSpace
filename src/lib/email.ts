@@ -1,0 +1,92 @@
+// src/lib/email.ts
+// NY FIL. Sender mails fra FiskoMan via Resend (domænet fiskoman.dk er sat op hos Resend).
+// Kræver RESEND_API_KEY i Vercel. Mangler nøglen, eller fejler Resend, sker der ingenting – mail må aldrig stoppe en handling.
+// Kun til serveren.
+
+const FROM = "FiskoMan <noreply@fiskoman.dk>";
+const SITE = "https://fiskoman.dk";
+
+type SendArgs = { to: string; subject: string; html: string; text: string; replyTo?: string };
+
+export async function sendEmail({ to, subject, html, text, replyTo }: SendArgs): Promise<boolean> {
+  const key = process.env.RESEND_API_KEY;
+  if (!key || !to) return false;
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: FROM, to: [to], subject, html, text, reply_to: replyTo ?? "mick@fiskoman.dk" }),
+      signal: AbortSignal.timeout(8000),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+const esc = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+// Enkel FiskoMan-skabelon: mørk top med logo, hvid boks med tekst og en gul knap
+export function emailLayout({ heading, paragraphs, button }: { heading: string; paragraphs: string[]; button?: { label: string; url: string } }) {
+  const ps = paragraphs
+    .map((p) => `<p style="margin:0 0 14px 0;font-size:16px;line-height:24px;color:#2b4250;">${p}</p>`)
+    .join("");
+  const btn = button
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 4px 0;"><tr><td bgcolor="#f2b84b" style="border-radius:10px;"><a href="${esc(button.url)}" style="display:inline-block;padding:14px 28px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#06141b;text-decoration:none;border-radius:10px;">${esc(button.label)}</a></td></tr></table>`
+    : "";
+  return `<!DOCTYPE html><html lang="da"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
+<body style="margin:0;padding:0;background:#e9efed;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#e9efed;"><tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:560px;background:#ffffff;border-radius:14px;overflow:hidden;">
+<tr><td align="center" style="background:#0b2230;padding:22px;">
+<img src="${SITE}/icons/icon-192.png" width="40" height="40" alt="" style="display:inline-block;vertical-align:middle;border-radius:10px;">
+<span style="display:inline-block;vertical-align:middle;margin-left:10px;font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:bold;color:#ffffff;">FiskoMan</span>
+</td></tr>
+<tr><td style="padding:30px 32px 26px 32px;font-family:Arial,Helvetica,sans-serif;">
+<h1 style="margin:0 0 16px 0;font-size:24px;line-height:30px;color:#0b2230;">${heading}</h1>
+${ps}${btn}
+</td></tr>
+<tr><td align="center" style="background:#f2f6f4;padding:16px;font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#6b7f87;">
+FiskoMan · Det sociale netværk for lystfiskere · <a href="${SITE}" style="color:#6b7f87;">fiskoman.dk</a>
+</td></tr>
+</table></td></tr></table></body></html>`;
+}
+
+// ---------- Virksomhedssider ----------
+
+export function businessApprovedEmail(name: string, slug: string) {
+  const url = `${SITE}/v/${slug}`;
+  const safe = esc(name);
+  return {
+    subject: `${name} er godkendt på FiskoMan`,
+    html: emailLayout({
+      heading: "Din virksomhedsside er godkendt 🎉",
+      paragraphs: [
+        `<b>${safe}</b> er nu synlig for alle lystfiskere på FiskoMan.`,
+        "Tilføj gerne logo og et coverbillede, og lav jeres første opslag, så følgerne har noget at se.",
+      ],
+      button: { label: "Se jeres side", url },
+    }),
+    text: `Din virksomhedsside er godkendt.\n\n${name} er nu synlig for alle lystfiskere på FiskoMan.\nTilføj gerne logo og coverbillede, og lav jeres første opslag.\n\nSe siden: ${url}\n\nFiskoMan`,
+  };
+}
+
+export function businessRejectedEmail(name: string, reason: string | null) {
+  const url = `${SITE}/virksomhed/ny`;
+  const safe = esc(name);
+  const why = reason ? esc(reason) : "Der mangler oplysninger i ansøgningen.";
+  return {
+    subject: `Din ansøgning om ${name} på FiskoMan`,
+    html: emailLayout({
+      heading: "Ansøgningen blev ikke godkendt",
+      paragraphs: [
+        `Vi har kigget på ansøgningen om virksomhedssiden <b>${safe}</b>, men kunne ikke godkende den.`,
+        `<b>Begrundelse:</b> ${why}`,
+        "Du er velkommen til at sende en ny ansøgning med de rettede oplysninger. Har du spørgsmål, så svar bare på denne mail.",
+      ],
+      button: { label: "Send ny ansøgning", url },
+    }),
+    text: `Ansøgningen blev ikke godkendt.\n\nVi kunne ikke godkende virksomhedssiden ${name}.\nBegrundelse: ${reason ?? "Der mangler oplysninger i ansøgningen."}\n\nSend en ny ansøgning: ${url}\n\nHar du spørgsmål, så svar på denne mail.\nFiskoMan`,
+  };
+}

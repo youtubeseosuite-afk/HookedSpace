@@ -1,10 +1,10 @@
 // src/app/(app)/notifikationer/page.tsx
-// OPDATERET (ny type: en ven har oprettet sig via dit invitationslink). Liste over notifikationer (reaktioner, kommentarer, tags, delinger, nye følgere, badges og auktioner).
+// OPDATERET (virksomhedsside godkendt/afvist). Liste over notifikationer (reaktioner, kommentarer, tags, delinger, nye følgere, badges og auktioner).
 // Ulæste markeres med en prik og bliver markeret som læst, når siden åbnes.
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Bell, MessageCircle, UserPlus, Tag, Repeat2, Users, Gavel } from "lucide-react";
+import { Bell, MessageCircle, UserPlus, Tag, Repeat2, Users, Gavel, Building2 } from "lucide-react";
 import { requireProfile, type CurrentProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import BadgeIcon, { hasBadgeImage } from "@/components/badge-icon";
@@ -33,7 +33,9 @@ type NotificationType =
   | "auction_message"
   | "auction_rating"
   | "article_comment"
-  | "referral";
+  | "referral"
+  | "business_approved"
+  | "business_rejected";
 
 type AuctionType = Extract<NotificationType, `auction_${string}`>;
 
@@ -53,9 +55,10 @@ type Row = {
   group: { slug: string; name: string } | null;
   auction: { id: string; title: string; final_price: number | null; current_price: number | null } | null;
   article: { slug: string; category: string; title: string } | null;
+  business: { slug: string; name: string; rejection_reason: string | null } | null;
 };
 
-const TEXT: Record<Exclude<NotificationType, "badge" | "challenge" | "group_request" | "group_approved" | "flex_level" | AuctionType>, string> = {
+const TEXT: Record<Exclude<NotificationType, "badge" | "challenge" | "group_request" | "group_approved" | "flex_level" | "business_approved" | "business_rejected" | AuctionType>, string> = {
   reaction: "gav dit opslag et Knæk og bræk",
   comment: "kommenterede dit opslag",
   tag: "taggede dig i et opslag",
@@ -68,6 +71,8 @@ const TEXT: Record<Exclude<NotificationType, "badge" | "challenge" | "group_requ
 function hrefFor(n: Row, me: CurrentProfile) {
   if (n.type === "badge") return `/u/${me.username}`;
   if (n.type === "flex_level") return "/flex";
+  if (n.type === "business_approved") return n.business ? `/v/${n.business.slug}` : "/virksomhed/ny";
+  if (n.type === "business_rejected") return "/virksomhed/ny";
   if (n.type.startsWith("auction_")) {
     if (!n.auction) return "/auktioner";
     return n.type === "auction_message" || n.type === "auction_won" || n.type === "auction_sold"
@@ -162,7 +167,8 @@ export default async function NotifikationerPage() {
        challenge:challenges!notifications_challenge_id_fkey ( title, emoji, description ),
        group:groups!notifications_group_id_fkey ( slug, name ),
        auction:auctions!notifications_auction_id_fkey ( id, title, final_price, current_price ),
-       article:articles!notifications_article_id_fkey ( slug, category, title )`
+       article:articles!notifications_article_id_fkey ( slug, category, title ),
+       business:businesses!notifications_business_id_fkey ( slug, name, rejection_reason )`
     )
     .order("created_at", { ascending: false })
     .limit(50);
@@ -222,6 +228,49 @@ export default async function NotifikationerPage() {
                         Stangen bøjer! Du har nået Flex-niveau {lvl.level}:{" "}
                         <span className="font-semibold text-deep-950">{lvl.name}</span>
                       </span>
+                      <span className={`mt-0.5 block text-xs ${unread ? "font-semibold text-lure-500" : "text-deep-700"}`}>
+                        {timeAgo(n.created_at)}
+                      </span>
+                    </span>
+                    {unread && <span className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-lure-400" aria-label="Ulæst" />}
+                  </Link>
+                </li>
+              );
+            }
+
+            if (n.type === "business_approved" || n.type === "business_rejected") {
+              const ok = n.type === "business_approved";
+              const bname = n.business?.name ?? "din virksomhed";
+              return (
+                <li key={n.id}>
+                  <Link
+                    href={href}
+                    className={`flex items-start gap-3 p-4 transition hover:bg-mist-50 ${unread ? "bg-lure-400/10" : ""}`}
+                  >
+                    <span
+                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${
+                        ok ? "bg-deep-900 text-lure-400" : "bg-red-100 text-red-700"
+                      }`}
+                    >
+                      <Building2 className="h-5 w-5" aria-hidden />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm text-deep-900">
+                        {ok ? (
+                          <>
+                            Din virksomhedsside <span className="font-semibold text-deep-950">{bname}</span> er godkendt og
+                            synlig for alle 🎉
+                          </>
+                        ) : (
+                          <>
+                            Din ansøgning om virksomhedssiden <span className="font-semibold text-deep-950">{bname}</span> blev
+                            ikke godkendt
+                          </>
+                        )}
+                      </span>
+                      {!ok && n.business?.rejection_reason && (
+                        <span className="mt-0.5 block text-sm text-deep-700">Begrundelse: {n.business.rejection_reason}</span>
+                      )}
                       <span className={`mt-0.5 block text-xs ${unread ? "font-semibold text-lure-500" : "text-deep-700"}`}>
                         {timeAgo(n.created_at)}
                       </span>

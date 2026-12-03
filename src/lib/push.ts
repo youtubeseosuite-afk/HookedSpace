@@ -1,5 +1,5 @@
 // src/lib/push.ts
-// OPDATERET (push når en inviteret ven laver sit første opslag). Bygger teksten til push-notifikationer og sender dem til alle brugerens enheder.
+// OPDATERET (push når en virksomhedsside godkendes eller afvises). Bygger teksten til push-notifikationer og sender dem til alle brugerens enheder.
 // Kun til serveren (bruger service role-nøglen og VAPID-nøglen). Bruges af /api/push.
 // Enheder, der ikke længere findes (afinstalleret app, slået fra i browseren), slettes automatisk.
 
@@ -49,6 +49,7 @@ type NotificationRow = {
   group: { slug: string; name: string } | null;
   auction: { id: string; title: string } | null;
   article: { slug: string; category: string; title: string } | null;
+  business: { slug: string; name: string; rejection_reason: string | null } | null;
 };
 
 export async function buildNotificationPush(id: string): Promise<{ userId: string; payload: PushPayload } | null> {
@@ -64,7 +65,8 @@ export async function buildNotificationPush(id: string): Promise<{ userId: strin
        challenge:challenges!notifications_challenge_id_fkey ( title ),
        group:groups!notifications_group_id_fkey ( slug, name ),
        auction:auctions!notifications_auction_id_fkey ( id, title ),
-       article:articles!notifications_article_id_fkey ( slug, category, title )`
+       article:articles!notifications_article_id_fkey ( slug, category, title ),
+       business:businesses!notifications_business_id_fkey ( slug, name, rejection_reason )`
     )
     .eq("id", id)
     .maybeSingle();
@@ -93,6 +95,20 @@ export async function buildNotificationPush(id: string): Promise<{ userId: strin
       break;
     case "follow":
       p = { title: `${name} begyndte at følge dig`, body: "", url: n.actor ? `/u/${n.actor.username}` : "/notifikationer" };
+      break;
+    case "business_approved":
+      p = {
+        title: "Din virksomhedsside er godkendt 🎉",
+        body: `${n.business?.name ?? "Siden"} er nu synlig for alle på FiskoMan.`,
+        url: n.business ? `/v/${n.business.slug}` : "/virksomhed/ny",
+      };
+      break;
+    case "business_rejected":
+      p = {
+        title: "Din virksomhedsside blev ikke godkendt",
+        body: n.business?.rejection_reason ?? "Se begrundelsen på FiskoMan.",
+        url: "/virksomhed/ny",
+      };
       break;
     case "referral":
       p = {
@@ -151,7 +167,7 @@ export async function buildNotificationPush(id: string): Promise<{ userId: strin
       p = { title: "FiskoMan", body: "Du har en ny notifikation", url: "/notifikationer" };
   }
 
-  return { userId: n.user_id, payload: { ...p, tag: `n-${n.type}-${n.post_id ?? n.auction?.id ?? n.id}` } };
+  return { userId: n.user_id, payload: { ...p, tag: `n-${n.type}-${n.post_id ?? n.auction?.id ?? n.business?.slug ?? n.id}` } };
 }
 
 // ---------- Beskeder ----------
