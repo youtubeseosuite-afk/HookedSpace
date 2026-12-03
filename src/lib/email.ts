@@ -90,3 +90,23 @@ export function businessRejectedEmail(name: string, reason: string | null) {
     text: `Ansøgningen blev ikke godkendt.\n\nVi kunne ikke godkende virksomhedssiden ${name}.\nBegrundelse: ${reason ?? "Der mangler oplysninger i ansøgningen."}\n\nSend en ny ansøgning: ${url}\n\nHar du spørgsmål, så svar på denne mail.\nFiskoMan`,
   };
 }
+
+// ---------- Support ----------
+
+// Svar fra support-indbakken. Brugerens egen besked citeres nederst. Svarer brugeren igen, går mailen til mick@fiskoman.dk.
+export function supportReplyEmail(name: string, reply: string, original: string) {
+  const para = (t: string) => esc(t).replace(/\n/g, "<br>");
+  const first = name.split(" ")[0] || name;
+  return {
+    subject: "Svar på din henvendelse til FiskoMan",
+    html: emailLayout({
+      heading: `Hej ${esc(first)}`,
+      paragraphs: [
+        para(reply),
+        `<span style="font-size:14px;color:#6b7f87;">Svar bare på denne mail, hvis du har flere spørgsmål.</span>`,
+        `<span style="display:block;border-left:3px solid #d5dfdb;padding-left:12px;font-size:14px;line-height:21px;color:#6b7f87;"><b>Du skrev:</b><br>${para(original)}</span>`,
+      ],
+    }),
+    text: `Hej ${first}\n\n${reply}\n\nSvar bare på denne mail, hvis du har flere spørgsmål.\n\n— Du skrev:\n${original}\n\nFiskoMan`,
+  };
+}

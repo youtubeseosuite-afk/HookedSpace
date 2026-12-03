@@ -1,15 +1,16 @@
 // src/app/admin/admin-nav.tsx
-// OPDATERET (menupunktet Virksomheder). Menu i admin-siden. Fremhæver den side, du står på.
+// OPDATERET (menupunktet Support). Menu i admin-siden. Fremhæver den side, du står på.
 
 "use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Users, Flag, Ban, Gavel, GraduationCap, Building2 } from "lucide-react";
+import { LayoutDashboard, Users, Flag, Ban, Gavel, GraduationCap, Building2, LifeBuoy } from "lucide-react";
 
 const ITEMS = [
   { href: "/admin", label: "Overblik", icon: LayoutDashboard, exact: true },
   { href: "/admin/medlemmer", label: "Medlemmer", icon: Users },
+  { href: "/admin/support", label: "Support", icon: LifeBuoy },
   { href: "/admin/rapporter", label: "Rapporter", icon: Flag },
   { href: "/admin/auktioner", label: "Auktioner", icon: Gavel },
   { href: "/admin/virksomheder", label: "Virksomheder", icon: Building2 },
