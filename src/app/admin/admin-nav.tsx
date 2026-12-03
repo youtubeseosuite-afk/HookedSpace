@@ -1,5 +1,5 @@
 // src/app/admin/admin-nav.tsx
-// OPDATERET (sidebar som på selve siden). Rammen om admin: smal sidebar til venstre på tablet/desktop (ikoner, tekst ved hover)
+// OPDATERET (menupunktet Ugemail). Rammen om admin: smal sidebar til venstre på tablet/desktop (ikoner, tekst ved hover)
 // og topbar med burger-menu på mobil. Menupunkterne er delt i grupper, og tal viser hvad der venter (support, rapporter, virksomheder).
 
 "use client";
@@ -16,6 +16,7 @@ import {
   GraduationCap,
   LayoutDashboard,
   LifeBuoy,
+  Mail,
   Menu,
   ShieldAlert,
   Users,
@@ -49,6 +50,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     items: [
       { href: "/admin/auktioner", label: "Auktioner", icon: Gavel },
       { href: "/admin/fiskeskole", label: "Fiskeskole", icon: GraduationCap },
+      { href: "/admin/ugemail", label: "Ugemail", icon: Mail },
     ],
   },
 ];
