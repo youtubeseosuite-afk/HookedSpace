@@ -1,5 +1,5 @@
 // src/app/(app)/virksomhed/[id]/page.tsx
-// NY FIL. Kontrolpanel for én virksomhedsside: status, link til den offentlige side og redigering
+// OPDATERET (statistik for godkendte sider). Kontrolpanel for én virksomhedsside: status, link til den offentlige side, statistik og redigering
 // af logo, cover og oplysninger. Kun virksomhedens administratorer kan åbne siden.
 
 import type { Metadata } from "next";
@@ -10,6 +10,7 @@ import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { BUSINESS_COLUMNS, BUSINESS_STATUS_LABEL, type Business } from "@/lib/business-options";
 import EditForm from "./edit-form";
+import BusinessStats from "./stats";
 
 export const metadata: Metadata = { title: "Kontrolpanel", robots: { index: false, follow: false } };
 
@@ -59,6 +60,9 @@ export default async function BusinessDashboard({ params }: { params: Promise<{ 
         </p>
       )}
 
+      {b.status === "approved" && <BusinessStats businessId={b.id} />}
+
+      <h2 className="pt-2 font-semibold text-deep-900">Rediger siden</h2>
       <EditForm business={b} />
     </main>
   );
