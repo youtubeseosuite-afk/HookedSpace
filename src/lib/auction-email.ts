@@ -1,5 +1,5 @@
 // src/lib/auction-email.ts
-// NY FIL. Mails om auktioner: overbudt, vundet og tabt. Kaldes fra /api/push, når notifikationen oprettes.
+// OPDATERET (mailen om tabt auktion er en ren servicebesked uden reklame). Mails om auktioner: overbudt, vundet og tabt. Kaldes fra /api/push, når notifikationen oprettes.
 // Sendes ikke, hvis brugeren har slået mails om auktioner fra (profiles.email_auctions).
 // Overbudt: højst én mail pr. auktion pr. 30 min, så en budkrig ikke fylder indbakken – og ingen mail, hvis auktionen allerede er solgt.
 
@@ -93,10 +93,9 @@ export async function sendAuctionEmail(notificationId: string) {
             subject: `Auktionen på ${auction.title} er slut`,
             heading: "Du vandt desværre ikke",
             paragraphs: [
-              `${image}Hej ${esc(first)}. Auktionen på <b>${title}</b> er slut, og en anden bød højest (${price}).`,
-              "Der kommer hele tiden nyt grej på GrejAuktionen – måske er det næste lige dit.",
+              `${image}Hej ${esc(first)}. Auktionen på <b>${title}</b>, som du bød på, er slut. En anden bød højest (${price}).`,
             ],
-            button: { label: "Se andre auktioner", url: `${SITE}/auktioner` },
+            button: { label: "Se auktionen", url },
           };
 
   const after = `Vil du ikke have mails om auktioner? Slå dem fra under <a href="${SITE}/indstillinger" style="color:#6b7f87;">Indstillinger</a>.`;

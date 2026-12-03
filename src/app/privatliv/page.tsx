@@ -1,5 +1,5 @@
 // src/app/privatliv/page.tsx
-// OPDATERET (private beskeder). Privatlivspolitik (GDPR). Offentlig side. Ret oplysningerne i KONFIG øverst, før siden går live.
+// OPDATERET (afsnit om mails og samtykke til nyhedsmails; Resend som databehandler). Privatlivspolitik (GDPR). Offentlig side. Ret oplysningerne i KONFIG øverst, før siden går live.
 
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -11,7 +11,7 @@ const CONTROLLER_ADDRESS = "Kolding, Danmark";
 const CONTACT_EMAIL = "kontakt@fiskoman.dk";
 const SUPABASE_REGION = "EU (Frankfurt, Tyskland)";
 const MIN_AGE = 15;
-const LAST_UPDATED = "10. november 2026";
+const LAST_UPDATED = "3. december 2026";
 // -----------------------------------------------------------
 
 export const metadata: Metadata = {
@@ -115,7 +115,19 @@ export default function PrivatlivPage() {
               Serverlogs og sikkerhed behandles med hjemmel i artikel 6, stk. 1, litra f (vores legitime
               interesse i at holde tjenesten sikker).
             </p>
-            <p>Vi sælger aldrig dine oplysninger, og vi bruger dem ikke til reklamer.</p>
+            <p>
+              Vi bruger din email til at sende mails, der hører til tjenesten: nulstilling af adgangskode, svar på
+              henvendelser til support, besked om din virksomhedsside og besked om auktioner, du selv har budt på eller
+              sælger (overbudt, vundet, tabt, solgt). Det sker også med hjemmel i artikel 6, stk. 1, litra b. Mails om
+              auktioner kan du slå fra under Indstillinger → Mails.
+            </p>
+            <p>
+              Nyhedsmails (fx ugens bedste fangster og nyheder om FiskoMan) sender vi kun, hvis du selv har sagt ja.
+              Retsgrundlaget er dit samtykke (artikel 6, stk. 1, litra a, og markedsføringslovens § 10). Vi gemmer,
+              hvornår du sagde ja, og hvilken tekst du sagde ja til. Du kan til enhver tid afmelde dig med linket i
+              mailen, uden at logge ind, eller under Indstillinger → Mails.
+            </p>
+            <p>Vi sælger aldrig dine oplysninger, og vi bruger dem ikke til reklamer fra andre.</p>
           </Section>
 
           <Section title="6. Cookies">
@@ -131,6 +143,7 @@ export default function PrivatlivPage() {
               <li><strong>Supabase</strong> – database, login og billedlagring. Data ligger i {SUPABASE_REGION}.</li>
               <li><strong>Vercel</strong> – hosting af hjemmesiden. Vercel er certificeret under EU-US Data Privacy Framework.</li>
               <li><strong>Google</strong> – kun hvis du vælger at logge ind med Google.</li>
+              <li><strong>Resend</strong> – afsendelse af mails fra FiskoMan.</li>
             </ul>
           </Section>
 
