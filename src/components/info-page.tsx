@@ -1,5 +1,5 @@
 // src/components/info-page.tsx
-// OPDATERET (nyt navn: FiskoMan). Fælles ramme til offentlige infosider (FAQ og regler): topbar med logo, indhold og links i bunden.
+// OPDATERET (Support i stedet for FAQ og mailadresse). Fælles ramme til offentlige infosider (FAQ og regler): topbar med logo, indhold og links i bunden.
 
 import Link from "next/link";
 import { LogoBadge } from "@/components/logo";
@@ -35,8 +35,8 @@ export default function InfoPage({
 
       <footer className="border-t border-mist-100 px-4 py-6">
         <nav className="mx-auto flex max-w-3xl flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-deep-700">
-          <Link href="/faq" className="hover:underline">
-            FAQ
+          <Link href="/support" className="hover:underline">
+            Support
           </Link>
           <Link href="/regler" className="hover:underline">
             Regler
@@ -44,9 +44,6 @@ export default function InfoPage({
           <Link href="/privatliv" className="hover:underline">
             Privatlivspolitik
           </Link>
-          <a href="mailto:kontakt@fiskoman.dk" className="hover:underline">
-            kontakt@fiskoman.dk
-          </a>
         </nav>
       </footer>
     </div>

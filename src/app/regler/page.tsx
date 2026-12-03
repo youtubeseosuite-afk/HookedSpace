@@ -1,5 +1,5 @@
 // src/app/regler/page.tsx
-// OPDATERET (regler for GrejAuktionen). Generelle regler for FiskoMan. Offentlig side. Ret datoen i LAST_UPDATED, når reglerne ændres.
+// OPDATERET (links til supportsiden i stedet for FAQ og mail). Generelle regler for FiskoMan. Offentlig side. Ret datoen i LAST_UPDATED, når reglerne ændres.
 
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -115,12 +115,12 @@ export default function ReglerPage() {
           <li>Ser du noget, der bryder reglerne, så rapportér det via ••• på opslaget eller profilen. Den, du rapporterer, får ikke at vide, at det var dig.</li>
           <li>Vi kan slette indhold, der bryder reglerne, uden varsel.</li>
           <li>Ved gentagne eller grove brud kan profilen blive bortvist i en periode eller permanent.</li>
-          <li>Er du uenig i en afgørelse, kan du skrive til kontakt@fiskoman.dk.</li>
+          <li>Er du uenig i en afgørelse, kan du skrive til os via <Link href="/support#kontakt" className="font-semibold text-deep-900 underline">supportsiden</Link>.</li>
         </ul>
       </section>
 
       <p className="text-sm text-deep-700">
-        Har du spørgsmål, så se vores <Link href="/faq" className="font-semibold text-deep-900 underline">FAQ</Link> eller{" "}
+        Har du spørgsmål, så se vores <Link href="/support" className="font-semibold text-deep-900 underline">supportside</Link> eller{" "}
         <Link href="/privatliv" className="font-semibold text-deep-900 underline">privatlivspolitikken</Link>.
       </p>
     </InfoPage>

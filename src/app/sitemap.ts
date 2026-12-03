@@ -1,5 +1,5 @@
 // src/app/sitemap.ts
-// OPDATERET (virksomheder, /virksomheder og /erhverv). fiskoman.dk/sitemap.xml til Google: de faste offentlige sider, Fiskeskolen med de 5 emner,
+// OPDATERET (/support i stedet for /faq). fiskoman.dk/sitemap.xml til Google: de faste offentlige sider, Fiskeskolen med de 5 emner,
 // alle udgivne artikler og alle godkendte virksomhedssider.
 // Hentes med den offentlige nøgle (som en gæst), så kun det, alle må se, kommer med. Opdateres højst hver time.
 
@@ -20,7 +20,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE}/auktioner`, changeFrequency: "hourly", priority: 0.6 },
     { url: `${SITE}/virksomheder`, changeFrequency: "daily", priority: 0.7 },
     { url: `${SITE}/erhverv`, changeFrequency: "monthly", priority: 0.5 },
-    { url: `${SITE}/faq`, changeFrequency: "monthly", priority: 0.3 },
+    { url: `${SITE}/support`, changeFrequency: "monthly", priority: 0.4 },
     { url: `${SITE}/regler`, changeFrequency: "yearly", priority: 0.2 },
     { url: `${SITE}/privatliv`, changeFrequency: "yearly", priority: 0.2 },
   ];
