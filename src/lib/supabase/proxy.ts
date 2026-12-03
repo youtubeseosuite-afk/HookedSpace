@@ -1,11 +1,11 @@
 // src/lib/supabase/proxy.ts
-// OPDATERET (oversigten /virksomheder er offentlig). Holder login-sessionen frisk ved hver forespørgsel og sender ikke-loggede brugere til /login.
+// OPDATERET (supportsiden /support er offentlig). Holder login-sessionen frisk ved hver forespørgsel og sender ikke-loggede brugere til /login.
 
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 // Sider man kan se uden at være logget ind
-const PUBLIC_PATHS = ["/", "/login", "/auth", "/privatliv", "/p", "/bortvist", "/faq", "/regler", "/feed", "/u", "/g", "/auktioner", "/fiskeskole", "/grupper", "/flex", "/sitemap.xml", "/robots.txt", "/manifest.webmanifest", "/sw.js", "/offline", "/api/push", "/i", "/og", "/v", "/erhverv", "/virksomheder"];
+const PUBLIC_PATHS = ["/", "/login", "/auth", "/privatliv", "/p", "/bortvist", "/faq", "/regler", "/feed", "/u", "/g", "/auktioner", "/fiskeskole", "/grupper", "/flex", "/sitemap.xml", "/robots.txt", "/manifest.webmanifest", "/sw.js", "/offline", "/api/push", "/i", "/og", "/v", "/erhverv", "/virksomheder", "/support"];
 
 function isPublic(pathname: string) {
   return PUBLIC_PATHS.some((p) => pathname === p || (p !== "/" && pathname.startsWith(p + "/")));

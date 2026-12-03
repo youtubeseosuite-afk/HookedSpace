@@ -1,5 +1,5 @@
 // src/app/page.tsx
-// OPDATERET (bånd og links til virksomheder: /virksomheder og /erhverv). Offentlig forside for FiskoMan. Loggede brugere sendes direkte til feedet.
+// OPDATERET (Support i bunden i stedet for FAQ). Offentlig forside for FiskoMan. Loggede brugere sendes direkte til feedet.
 
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -190,8 +190,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ i
             <Link href="/erhverv" className="hover:underline">
               For virksomheder
             </Link>
-            <Link href="/faq" className="hover:underline">
-              FAQ
+            <Link href="/support" className="hover:underline">
+              Support
             </Link>
             <Link href="/regler" className="hover:underline">
               Regler

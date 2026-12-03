@@ -1,5 +1,5 @@
 // src/components/app-shell.tsx
-// OPDATERET (søgefelt i topbjælken; Find fiskere er fjernet fra menuen). Desktop: Beskeder, Notifikationer, Ny Post og profilbillede i topbjælken; Log ud nederst i sidebaren. Gæster får samme menu; punkter der kræver profil åbner opret-profil-boksen. App-rammen: smal sidebar på tablet/desktop (ikoner, tekst ved hover) og topbar med burger-menu på mobil.
+// OPDATERET (Support i stedet for FAQ i menuen). Desktop: Beskeder, Notifikationer, Ny Post og profilbillede i topbjælken; Log ud nederst i sidebaren. Gæster får samme menu; punkter der kræver profil åbner opret-profil-boksen. App-rammen: smal sidebar på tablet/desktop (ikoner, tekst ved hover) og topbar med burger-menu på mobil.
 
 "use client";
 
@@ -17,7 +17,7 @@ import {
   Menu,
   X,
   Bell,
-  HelpCircle,
+  LifeBuoy,
   Gavel,
   Building2,
   GraduationCap,
@@ -149,7 +149,7 @@ export default function AppShell({
         { href: "/auktioner", label: "GrejAuktionen", icon: Gavel },
         { href: "/virksomheder", label: "Virksomheder", icon: Building2 },
         { href: "/fiskeskole", label: "Fiskeskolen", icon: GraduationCap },
-        { href: "/faq", label: "FAQ", icon: HelpCircle },
+        { href: "/support", label: "Support", icon: LifeBuoy },
       ]
     : [
         { href: "/feed", label: "Feed", icon: Home },
@@ -167,7 +167,7 @@ export default function AppShell({
         { href: "/fiskeskole", label: "Fiskeskolen", icon: GraduationCap },
         { href: "/inviter", label: "Inviter venner", icon: UserPlus },
         { href: `/u/${username}`, label: "Min profil", icon: User },
-        { href: "/faq", label: "FAQ", icon: HelpCircle },
+        { href: "/support", label: "Support", icon: LifeBuoy },
       ];
 
   // Desktop-sidebaren: Beskeder og Notifikationer ligger i topbjælken i stedet (gæster beholder Beskeder som "opret profil"-knap)

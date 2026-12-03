@@ -1,5 +1,5 @@
 // src/lib/presence.ts
-// OPDATERET (/soeg hedder "Søger"). Fælles for "Lige nu" (besøgende i realtid): kanalens navn, hvad der sendes, og sidernes navne.
+// OPDATERET (/support tæller som Info). Fælles for "Lige nu" (besøgende i realtid): kanalens navn, hvad der sendes, og sidernes navne.
 // Der sendes kun bruger-id (eller intet for gæster) og hvilken slags side man er på. Intet gemmes.
 
 export const PRESENCE_CHANNEL = "online";
@@ -25,6 +25,6 @@ export function sectionFor(path: string): string {
   if (path.startsWith("/flex")) return "Flex";
   if (path.startsWith("/login")) return "Login";
   if (path.startsWith("/velkommen")) return "Opretter profil";
-  if (path.startsWith("/faq") || path.startsWith("/regler") || path.startsWith("/privatliv")) return "Info";
+  if (path.startsWith("/faq") || path.startsWith("/support") || path.startsWith("/regler") || path.startsWith("/privatliv")) return "Info";
   return "Andet";
 }
