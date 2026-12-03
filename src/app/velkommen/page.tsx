@@ -1,5 +1,5 @@
 // src/app/velkommen/page.tsx
-// OPDATERET (virksomhedsudgave via cookie eller kontoens oplysninger fra /erhverv). Velkomstside efter første login. Brugere med færdig profil sendes videre til feedet.
+// OPDATERET (link til almindelig profil, hvis man er landet i virksomhedsudgaven ved en fejl). Velkomstside efter første login. Brugere med færdig profil sendes videre til feedet.
 
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
@@ -43,6 +43,11 @@ export default async function VelkommenPage() {
       <div className="mt-8 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl sm:p-8">
         <OnboardingForm defaultName={profile?.display_name ?? ""} business={business} />
       </div>
+      {business && (
+        <a href="/velkommen/privat" className="mt-5 text-sm text-reed-300 underline-offset-4 hover:text-mist-50 hover:underline">
+          Ikke en virksomhed? Opret en almindelig profil
+        </a>
+      )}
     </main>
   );
 }

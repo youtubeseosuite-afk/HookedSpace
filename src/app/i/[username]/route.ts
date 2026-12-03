@@ -1,5 +1,5 @@
 // src/app/i/[username]/route.ts
-// OPDATERET (invitationer lander på feedet med en pop-up i stedet for på forsiden).
+// OPDATERET (invitationer nulstiller virksomheds-cookien fra /erhverv).
 // Personligt invitationslink: fiskoman.dk/i/brugernavn
 // Husker i en cookie (30 dage), hvem der inviterede, og sender den besøgende videre:
 //   /i/brugernavn            → feedet med pop-up "X har inviteret dig" (/feed?inviteret=brugernavn)
@@ -34,6 +34,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   }
 
   const res = NextResponse.redirect(url);
+  // En invitation er til en lystfisker – glem et evt. tidligere besøg på /erhverv
+  res.cookies.delete("fm_flow");
   if (valid) {
     res.cookies.set(REF_COOKIE, clean, {
       maxAge: 60 * 60 * 24 * 30,
