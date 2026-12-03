@@ -1,10 +1,10 @@
 // src/app/page.tsx
-// OPDATERET (billed-adressen har et versionsnummer, så Facebook ikke får et gammelt billede fra cachen). Offentlig forside for FiskoMan. Loggede brugere sendes direkte til feedet.
+// OPDATERET (bånd og links til virksomheder: /virksomheder og /erhverv). Offentlig forside for FiskoMan. Loggede brugere sendes direkte til feedet.
 
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Camera, Trophy, Users, ShieldCheck } from "lucide-react";
+import { Camera, Trophy, Users, ShieldCheck, Building2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { LogoBadge } from "@/components/logo";
 import { OG_VERSION } from "@/lib/og-version";
@@ -151,11 +151,45 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ i
         </div>
       </section>
 
+      {/* Virksomheder */}
+      <section className="px-4 pb-16">
+        <div className="mx-auto flex max-w-5xl flex-col gap-4 rounded-2xl bg-deep-900 p-6 text-mist-50 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex gap-4">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-deep-800 text-lure-400">
+              <Building2 className="h-5 w-5" aria-hidden />
+            </span>
+            <div>
+              <h2 className="font-semibold">Put & Take, grejbutikker, foreninger og fiskeguider</h2>
+              <p className="mt-1 text-sm text-reed-300">
+                Find steder at fiske og handle – eller opret en gratis side til din egen virksomhed.
+              </p>
+            </div>
+          </div>
+          <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+            <Link
+              href="/virksomheder"
+              className="rounded-lg px-4 py-2.5 text-center text-sm font-semibold ring-1 ring-deep-700 hover:bg-deep-800"
+            >
+              Se virksomheder
+            </Link>
+            <Link
+              href="/erhverv"
+              className="rounded-lg bg-lure-400 px-4 py-2.5 text-center text-sm font-bold text-deep-950 hover:bg-lure-500"
+            >
+              For virksomheder
+            </Link>
+          </div>
+        </div>
+      </section>
+
       {/* Bund */}
       <footer className="border-t border-mist-100 px-4 py-6">
         <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-2 text-sm text-deep-700 sm:flex-row">
           <p>© {new Date().getFullYear()} FiskoMan</p>
-          <nav className="flex gap-4">
+          <nav className="flex flex-wrap justify-center gap-4">
+            <Link href="/erhverv" className="hover:underline">
+              For virksomheder
+            </Link>
             <Link href="/faq" className="hover:underline">
               FAQ
             </Link>
