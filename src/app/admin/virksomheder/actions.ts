@@ -1,24 +1,44 @@
 // src/app/admin/virksomheder/actions.ts
 // NY FIL. Admin: godkend, afvis, luk eller genåbn en virksomhedsside.
-// Ejerne får en notifikation (og push), når siden godkendes eller afvises.
+// Ejerne får en notifikation (og push) og en mail, når siden godkendes eller afvises.
 
 "use server";
 
 import { revalidatePath } from "next/cache";
 import { createAdminClient, requireSiteAdmin } from "@/lib/supabase/admin";
+import { businessApprovedEmail, businessRejectedEmail, sendEmail } from "@/lib/email";
 
 export type BusinessAdminState = { ok?: string; error?: string };
 
 const isId = (v: string) => /^[0-9a-f-]{36}$/i.test(v);
 
-async function notifyOwners(businessId: string, adminId: string, type: "business_approved" | "business_rejected") {
+async function notifyOwners(
+  business: { id: string; slug: string; name: string; rejection_reason: string | null },
+  adminId: string,
+  type: "business_approved" | "business_rejected"
+) {
   const db = createAdminClient();
-  const { data: owners } = await db.from("business_members").select("user_id").eq("business_id", businessId);
-  const rows = (owners ?? [])
-    .map((o) => o.user_id as string)
+  const { data: owners } = await db.from("business_members").select("user_id").eq("business_id", business.id);
+  const userIds = (owners ?? []).map((o) => o.user_id as string);
+
+  // Notifikation i appen (og push) – ikke til admin selv
+  const rows = userIds
     .filter((uid) => uid !== adminId)
-    .map((uid) => ({ user_id: uid, actor_id: adminId, type, business_id: businessId }));
+    .map((uid) => ({ user_id: uid, actor_id: adminId, type, business_id: business.id }));
   if (rows.length) await db.from("notifications").insert(rows);
+
+  // Mail til ejerne (deres login-mail)
+  const mail =
+    type === "business_approved"
+      ? businessApprovedEmail(business.name, business.slug)
+      : businessRejectedEmail(business.name, business.rejection_reason);
+  await Promise.all(
+    userIds.map(async (uid) => {
+      const { data } = await db.auth.admin.getUserById(uid);
+      const to = data?.user?.email;
+      if (to) await sendEmail({ to, ...mail });
+    })
+  );
 }
 
 function revalidate(slug?: string | null) {
@@ -37,11 +57,11 @@ export async function approveBusiness(_prev: BusinessAdminState, formData: FormD
     .from("businesses")
     .update({ status: "approved", approved_at: new Date().toISOString(), approved_by: admin.id, rejection_reason: null })
     .eq("id", id)
-    .select("slug")
+    .select("id, slug, name, rejection_reason")
     .maybeSingle();
   if (error || !data) return { error: "Kunne ikke godkende." };
 
-  await notifyOwners(id, admin.id, "business_approved");
+  await notifyOwners(data, admin.id, "business_approved");
   revalidate(data.slug);
   return { ok: "Godkendt" };
 }
@@ -58,11 +78,11 @@ export async function rejectBusiness(_prev: BusinessAdminState, formData: FormDa
     .from("businesses")
     .update({ status: "rejected", rejection_reason: reason, approved_at: null, approved_by: null })
     .eq("id", id)
-    .select("slug")
+    .select("id, slug, name, rejection_reason")
     .maybeSingle();
   if (error || !data) return { error: "Kunne ikke afvise." };
 
-  await notifyOwners(id, admin.id, "business_rejected");
+  await notifyOwners(data, admin.id, "business_rejected");
   revalidate(data.slug);
   return { ok: "Afvist" };
 }
