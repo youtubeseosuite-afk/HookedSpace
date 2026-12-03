@@ -1,9 +1,10 @@
 // src/app/velkommen/onboarding-form.tsx
-// OPDATERET (virksomhedsudgave uden erfaringsniveau). Formular til første opsætning af profilen: brugernavn, navn, by og erfaringsniveau.
+// OPDATERET (frivilligt flueben til nyhedsmails, ikke sat på forhånd). Formular til første opsætning af profilen: brugernavn, navn, by og erfaringsniveau.
 
 "use client";
 
 import { useActionState } from "react";
+import { NEWS_CONSENT_TEXT } from "@/lib/email-consent";
 import { saveOnboarding, type OnboardingState } from "./actions";
 
 const LEVELS = [
@@ -95,6 +96,11 @@ export default function OnboardingForm({ defaultName, business = false }: { defa
         <FieldError msg={fe.experience_level} />
       </fieldset>
       )}
+
+      <label className="flex cursor-pointer items-start gap-3 rounded-lg bg-mist-50 p-3 text-sm text-deep-800 ring-1 ring-mist-100">
+        <input type="checkbox" name="news" value="1" className="mt-0.5 h-4 w-4 shrink-0 accent-deep-900" />
+        <span>{NEWS_CONSENT_TEXT}</span>
+      </label>
 
       {state.error && (
         <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">

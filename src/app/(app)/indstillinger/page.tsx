@@ -1,5 +1,5 @@
 // src/app/(app)/indstillinger/page.tsx
-// OPDATERET (mails om auktioner kan slås til/fra). Indstillinger: rediger din profil (inkl. landsdel), notifikationer, blokerede brugere, log ud og slet konto.
+// OPDATERET (samtykke til nyhedsmails). Indstillinger: rediger din profil (inkl. landsdel), notifikationer, blokerede brugere, log ud og slet konto.
 
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -10,6 +10,7 @@ import DeleteAccount from "./delete-account";
 import BlockedList, { type BlockedUser } from "./blocked-list";
 import PushToggle from "./push-toggle";
 import EmailToggle from "./email-toggle";
+import NewsToggle from "./news-toggle";
 
 export const metadata: Metadata = {
   title: "Indstillinger",
@@ -18,13 +19,14 @@ export const metadata: Metadata = {
 export default async function IndstillingerPage() {
   const me = await requireProfile();
   const supabase = await createClient();
-  const [{ data }, { data: blockRows }] = await Promise.all([
+  const [{ data }, { data: blockRows }, { data: prefs }] = await Promise.all([
     supabase.from("profiles").select("bio, region, email_auctions").eq("id", me.id).single(),
     supabase
       .from("blocks")
       .select("created_at, blocked:profiles!blocks_blocked_id_fkey ( id, username, display_name, avatar_url )")
       .eq("blocker_id", me.id)
       .order("created_at", { ascending: false }),
+    supabase.from("email_prefs").select("news").eq("user_id", me.id).maybeSingle(),
   ]);
 
   const blocked: BlockedUser[] = ((blockRows ?? []) as unknown as {
@@ -65,8 +67,14 @@ export default async function IndstillingerPage() {
       </section>
 
       <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-mist-100 sm:p-6">
-        <h2 className="mb-3 font-semibold text-deep-900">Mails</h2>
-        <EmailToggle userId={me.id} initial={(data as { email_auctions?: boolean } | null)?.email_auctions !== false} />
+        <h2 className="mb-1 font-semibold text-deep-900">Mails</h2>
+        <p className="mb-4 text-sm text-deep-700">
+          Mails om din konto og support får du altid. Herunder vælger du selv resten.
+        </p>
+        <div className="space-y-5">
+          <EmailToggle userId={me.id} initial={(data as { email_auctions?: boolean } | null)?.email_auctions !== false} />
+          <NewsToggle initial={!!prefs?.news} />
+        </div>
       </section>
 
       <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-mist-100 sm:p-6">

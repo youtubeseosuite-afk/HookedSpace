@@ -1,9 +1,10 @@
 // src/app/velkommen/actions.ts
-// OPDATERET (efter opsætningen kommer forslag til fiskere at følge). Server action der gemmer brugernavn, navn, by og erfaringsniveau og markerer profilen som færdig.
+// OPDATERET (gemmer samtykke til nyhedsmails, hvis brugeren satte flueben). Server action der gemmer brugernavn, navn, by og erfaringsniveau og markerer profilen som færdig.
 // Kom brugeren via /erhverv (cookien fm_flow=erhverv eller flow=erhverv på kontoen), springes erfaringsniveau over, og man sendes til /virksomhed/ny.
 
 "use server";
 
+import { NEWS_CONSENT_TEXT } from "@/lib/email-consent";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -62,6 +63,11 @@ export async function saveOnboarding(
       return { fieldErrors: { username: "Brugernavnet er taget. Prøv et andet." } };
     }
     return { error: "Profilen kunne ikke gemmes. Prøv igen." };
+  }
+
+  // Sagde brugeren selv ja til nyhedsmails? (feltet er aldrig sat på forhånd)
+  if (formData.get("news") === "1") {
+    await supabase.rpc("set_news_consent", { p_on: true, p_source: "opret", p_text: NEWS_CONSENT_TEXT });
   }
 
   // Kom brugeren via et invitationslink? Så registreres det (cookien sættes af /i/[username])
