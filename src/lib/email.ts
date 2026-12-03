@@ -28,7 +28,17 @@ const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 // Enkel FiskoMan-skabelon: mørk top med logo, hvid boks med tekst og en gul knap
-export function emailLayout({ heading, paragraphs, button }: { heading: string; paragraphs: string[]; button?: { label: string; url: string } }) {
+export function emailLayout({
+  heading,
+  paragraphs,
+  button,
+  after,
+}: {
+  heading: string;
+  paragraphs: string[];
+  button?: { label: string; url: string };
+  after?: string; // lille tekst under knappen (HTML)
+}) {
   const ps = paragraphs
     .map((p) => `<p style="margin:0 0 14px 0;font-size:16px;line-height:24px;color:#2b4250;">${p}</p>`)
     .join("");
@@ -45,7 +55,7 @@ export function emailLayout({ heading, paragraphs, button }: { heading: string; 
 </td></tr>
 <tr><td style="padding:30px 32px 26px 32px;font-family:Arial,Helvetica,sans-serif;">
 <h1 style="margin:0 0 16px 0;font-size:24px;line-height:30px;color:#0b2230;">${heading}</h1>
-${ps}${btn}
+${ps}${btn}${after ? `<p style="margin:18px 0 0 0;font-size:13px;line-height:19px;color:#6b7f87;">${after}</p>` : ""}
 </td></tr>
 <tr><td align="center" style="background:#f2f6f4;padding:16px;font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#6b7f87;">
 FiskoMan · Det sociale netværk for lystfiskere · <a href="${SITE}" style="color:#6b7f87;">fiskoman.dk</a>
