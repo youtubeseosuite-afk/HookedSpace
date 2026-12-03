@@ -1,5 +1,6 @@
 // src/app/sitemap.ts
-// NY FIL. fiskoman.dk/sitemap.xml til Google: de faste offentlige sider, Fiskeskolen med de 5 emner og alle udgivne artikler.
+// OPDATERET (virksomheder, /virksomheder og /erhverv). fiskoman.dk/sitemap.xml til Google: de faste offentlige sider, Fiskeskolen med de 5 emner,
+// alle udgivne artikler og alle godkendte virksomhedssider.
 // Hentes med den offentlige nøgle (som en gæst), så kun det, alle må se, kommer med. Opdateres højst hver time.
 
 import type { MetadataRoute } from "next";
@@ -17,6 +18,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE}/fiskeskole`, changeFrequency: "daily", priority: 0.9 },
     ...ARTICLE_CATEGORIES.map((c) => ({ url: `${SITE}/fiskeskole/${c.key}`, changeFrequency: "weekly" as const, priority: 0.8 })),
     { url: `${SITE}/auktioner`, changeFrequency: "hourly", priority: 0.6 },
+    { url: `${SITE}/virksomheder`, changeFrequency: "daily", priority: 0.7 },
+    { url: `${SITE}/erhverv`, changeFrequency: "monthly", priority: 0.5 },
     { url: `${SITE}/faq`, changeFrequency: "monthly", priority: 0.3 },
     { url: `${SITE}/regler`, changeFrequency: "yearly", priority: 0.2 },
     { url: `${SITE}/privatliv`, changeFrequency: "yearly", priority: 0.2 },
@@ -40,6 +43,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         changeFrequency: "monthly",
         priority: a.is_pillar ? 0.9 : 0.7,
       });
+    }
+
+    const { data: biz } = await supabase
+      .from("businesses")
+      .select("slug, approved_at")
+      .eq("status", "approved")
+      .limit(5000);
+    for (const b of biz ?? []) {
+      pages.push({ url: `${SITE}/v/${b.slug}`, lastModified: b.approved_at ?? undefined, changeFrequency: "weekly", priority: 0.6 });
     }
   } catch {
     // Databasen svarer ikke: send de faste sider
