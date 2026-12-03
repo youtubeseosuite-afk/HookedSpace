@@ -1,5 +1,5 @@
 // src/app/(app)/virksomhed/ny/business-form.tsx
-// NY FIL. Formular til at ansøge om en virksomhedsside (put & take, grejbutik, forening, fiskeguide).
+// NY FIL (med CVR-nummer). Formular til at ansøge om en virksomhedsside (put & take, grejbutik, forening, fiskeguide).
 // Gemmes direkte i Supabase. Siden får status "afventer godkendelse", indtil admin godkender den.
 // Logo og coverbillede tilføjes bagefter i kontrolpanelet.
 
@@ -9,14 +9,14 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Send } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { BUSINESS_TYPES } from "@/lib/business-options";
+import { BUSINESS_TYPES, cvrRequired, normalizeCvr } from "@/lib/business-options";
 import { REGIONS } from "@/lib/regions";
 
 const inputClass =
   "w-full rounded-lg border border-mist-100 bg-mist-50 px-3 py-2.5 text-deep-950 outline-none focus:border-deep-700 focus:bg-white";
 const labelClass = "mb-1 block text-sm font-medium text-deep-900";
 
-type Errors = Partial<Record<"name" | "type" | "city" | "email" | "website" | "phone" | "form", string>>;
+type Errors = Partial<Record<"name" | "type" | "cvr" | "city" | "email" | "website" | "phone" | "form", string>>;
 
 function FieldError({ msg }: { msg?: string }) {
   return msg ? <p className="mt-1 text-xs text-red-700">{msg}</p> : null;
@@ -32,6 +32,7 @@ export default function BusinessForm({ defaultCity, defaultRegion }: { defaultCi
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [descLength, setDescLength] = useState(0);
+  const [type, setType] = useState<string | null>(null);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -39,6 +40,7 @@ export default function BusinessForm({ defaultCity, defaultRegion }: { defaultCi
     const data = {
       name: clean(fd.get("name")),
       type: clean(fd.get("type")),
+      cvr: normalizeCvr(clean(fd.get("cvr"))),
       description: clean(fd.get("description")),
       address: clean(fd.get("address")),
       postal_code: clean(fd.get("postal_code")),
@@ -54,6 +56,8 @@ export default function BusinessForm({ defaultCity, defaultRegion }: { defaultCi
     if (!data.name || data.name.length < 2) errs.name = "Skriv virksomhedens navn.";
     if (data.name && data.name.length > 80) errs.name = "Navnet må højst være 80 tegn.";
     if (!data.type) errs.type = "Vælg en type.";
+    if (data.cvr && !/^\d{8}$/.test(data.cvr)) errs.cvr = "Et CVR-nummer er 8 cifre.";
+    else if (!data.cvr && cvrRequired(data.type)) errs.cvr = "Skriv virksomhedens CVR-nummer.";
     if (!data.city) errs.city = "Skriv byen.";
     if (data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) errs.email = "Mailadressen ser forkert ud.";
     if (data.website && !/^(https?:\/\/)?[^\s.]+\.[^\s]+$/i.test(data.website)) errs.website = "Hjemmesiden ser forkert ud.";
@@ -90,12 +94,20 @@ export default function BusinessForm({ defaultCity, defaultRegion }: { defaultCi
               key={t.key}
               className="flex cursor-pointer items-center gap-2 rounded-lg border border-mist-100 bg-mist-50 px-3 py-2.5 text-sm text-deep-950 has-[:checked]:border-deep-700 has-[:checked]:bg-white has-[:checked]:font-semibold"
             >
-              <input type="radio" name="type" value={t.key} className="accent-deep-900" />
+              <input type="radio" name="type" value={t.key} onChange={() => setType(t.key)} className="accent-deep-900" />
               {t.label}
             </label>
           ))}
         </div>
         <FieldError msg={errors.type} />
+      </div>
+
+      <div>
+        <label htmlFor="cvr" className={labelClass}>
+          CVR-nummer {cvrRequired(type) ? "*" : type === "forening" ? "(valgfrit for foreninger)" : "*"}
+        </label>
+        <input id="cvr" name="cvr" inputMode="numeric" maxLength={11} className={inputClass} placeholder="8 cifre" />
+        <FieldError msg={errors.cvr} />
       </div>
 
       <div>
