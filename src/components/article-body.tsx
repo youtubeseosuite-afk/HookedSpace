@@ -1,5 +1,5 @@
 // src/components/article-body.tsx
-// NY FIL. Viser en Fiskeskole-artikel skrevet i Markdown: overskrifter med ankre (til indholdsfortegnelsen),
+// OPDATERET (større skrift, så artiklerne er lettere at læse). Viser en Fiskeskole-artikel skrevet i Markdown: overskrifter med ankre (til indholdsfortegnelsen),
 // billeder, tabeller, faktabokse ("> [!fakta]"), tip-bokse ("> [!tip]") og YouTube-videoer (et link alene på en linje).
 // Bruges både i admin-editorens forhåndsvisning og på artikelsiden.
 
@@ -61,12 +61,12 @@ export default function ArticleBody({ markdown }: { markdown: string }) {
 
   const components: Components = {
     h2: ({ children }) => (
-      <h2 id={idFor(children)} className="mt-8 scroll-mt-24 text-2xl font-bold text-deep-950">
+      <h2 id={idFor(children)} className="mt-10 scroll-mt-24 text-[26px] font-bold leading-tight text-deep-950 sm:text-[28px]">
         {children}
       </h2>
     ),
-    h3: ({ children }) => <h3 className="mt-6 text-lg font-semibold text-deep-950">{children}</h3>,
-    h4: ({ children }) => <h4 className="mt-4 font-semibold text-deep-950">{children}</h4>,
+    h3: ({ children }) => <h3 className="mt-7 text-[21px] font-semibold leading-snug text-deep-950 sm:text-[22px]">{children}</h3>,
+    h4: ({ children }) => <h4 className="mt-5 font-semibold text-deep-950">{children}</h4>,
     p: ({ children, node }) => {
       // Et YouTube-link alene i et afsnit bliver til en video
       const only = node?.children?.length === 1 ? node.children[0] : null;
@@ -88,7 +88,7 @@ export default function ArticleBody({ markdown }: { markdown: string }) {
           );
         }
       }
-      return <p className="my-4 leading-relaxed">{children}</p>;
+      return <p className="my-5">{children}</p>;
     },
     a: ({ href, children }) => {
       const external = href?.startsWith("http") && !href.includes("fiskoman.dk");
@@ -102,21 +102,21 @@ export default function ArticleBody({ markdown }: { markdown: string }) {
         </a>
       );
     },
-    ul: ({ children }) => <ul className="my-4 list-disc space-y-1.5 pl-6 marker:text-reed-500">{children}</ul>,
-    ol: ({ children }) => <ol className="my-4 list-decimal space-y-1.5 pl-6 marker:font-semibold marker:text-deep-700">{children}</ol>,
-    li: ({ children }) => <li className="leading-relaxed">{children}</li>,
+    ul: ({ children }) => <ul className="my-4 list-disc space-y-2 pl-7 marker:text-reed-500">{children}</ul>,
+    ol: ({ children }) => <ol className="my-4 list-decimal space-y-2 pl-7 marker:font-semibold marker:text-deep-700">{children}</ol>,
+    li: ({ children }) => <li>{children}</li>,
     strong: ({ children }) => <strong className="font-semibold text-deep-950">{children}</strong>,
     hr: () => <hr className="my-8 border-mist-100" />,
     img: ({ src, alt }) => (
       <span className="my-5 block">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={typeof src === "string" ? src : ""} alt={alt ?? ""} loading="lazy" className="w-full rounded-xl" />
-        {alt && <span className="mt-1.5 block text-center text-sm text-deep-700">{alt}</span>}
+        {alt && <span className="mt-1.5 block text-center text-base text-deep-700">{alt}</span>}
       </span>
     ),
     table: ({ children }) => (
       <div className="my-5 overflow-x-auto rounded-xl ring-1 ring-mist-100">
-        <table className="w-full text-left text-sm">{children}</table>
+        <table className="w-full text-left text-base">{children}</table>
       </div>
     ),
     thead: ({ children }) => <thead className="bg-mist-50 text-deep-900">{children}</thead>,
@@ -134,7 +134,7 @@ export default function ArticleBody({ markdown }: { markdown: string }) {
             <p className={`mb-1 flex items-center gap-2 text-sm font-bold uppercase tracking-wide ${box.title}`}>
               <Icon className="h-4 w-4" aria-hidden /> {box.label}
             </p>
-            <div className="text-[15px] [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_p]:my-2">{children}</div>
+            <div className="text-[18px] [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_p]:my-2">{children}</div>
           </aside>
         );
       }
@@ -143,7 +143,7 @@ export default function ArticleBody({ markdown }: { markdown: string }) {
   };
 
   return (
-    <div className="text-[17px] text-deep-900">
+    <div className="text-[19px] leading-[1.7] text-deep-900 sm:text-[20px]">
       <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeBoxes]} components={components}>
         {markdown}
       </ReactMarkdown>
