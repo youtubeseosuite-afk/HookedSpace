@@ -1,11 +1,12 @@
 // src/app/api/push/route.ts
-// OPDATERET (beskeder til @fiskomansupport sendes som push til admins med link til ticketen). Kaldes af databasen (Supabase-triggeren push_dispatch), når der kommer en ny notifikation eller besked.
+// OPDATERET (mails om auktioner: overbudt, vundet, tabt). Kaldes af databasen (Supabase-triggeren push_dispatch), når der kommer en ny notifikation eller besked.
 // Tjekker den hemmelige nøgle (PUSH_WEBHOOK_SECRET), bygger teksten og sender push til modtagerens enheder.
 
 import { NextResponse } from "next/server";
 import { buildMessagePush, buildNotificationPush, sendPushToUser } from "@/lib/push";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getSupportAccountId } from "@/lib/support";
+import { sendAuctionEmail } from "@/lib/auction-email";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,6 +24,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Ugyldig forespørgsel" }, { status: 400 });
   }
   if (!input.id) return NextResponse.json({ error: "Mangler id" }, { status: 400 });
+
+  // Mail om auktioner (overbudt, vundet, tabt) – uafhængigt af push
+  if (input.table === "notifications") {
+    try {
+      await sendAuctionEmail(String(input.id));
+    } catch (e) {
+      console.error("auction email", e);
+    }
+  }
 
   const built =
     input.table === "notifications"

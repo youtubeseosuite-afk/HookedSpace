@@ -1,5 +1,5 @@
 // src/lib/push.ts
-// OPDATERET (push når en virksomhedsside godkendes eller afvises). Bygger teksten til push-notifikationer og sender dem til alle brugerens enheder.
+// OPDATERET (auction_lost). Bygger teksten til push-notifikationer og sender dem til alle brugerens enheder.
 // Kun til serveren (bruger service role-nøglen og VAPID-nøglen). Bruges af /api/push.
 // Enheder, der ikke længere findes (afinstalleret app, slået fra i browseren), slettes automatisk.
 
@@ -163,6 +163,9 @@ export async function buildNotificationPush(id: string): Promise<{ userId: strin
       break;
     case "auction_unsold":
       p = { title: "Auktionen sluttede uden bud", body: auctionTitle, url: auctionUrl };
+      break;
+    case "auction_lost":
+      p = { title: "Auktionen er slut – du vandt ikke", body: auctionTitle, url: auctionUrl };
       break;
     case "auction_message":
       p = { title: `${name} har skrevet til dig`, body: `Om: ${auctionTitle}`, url: `${auctionUrl}#handel` };
