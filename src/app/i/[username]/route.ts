@@ -1,15 +1,19 @@
 // src/app/i/[username]/route.ts
-// OPDATERET (?til=feed sender direkte til feedet som gæst, ?til=opret til Opret profil).
+// OPDATERET (invitationer lander på feedet med en pop-up i stedet for på forsiden).
 // Personligt invitationslink: fiskoman.dk/i/brugernavn
 // Husker i en cookie (30 dage), hvem der inviterede, og sender den besøgende videre:
-//   /i/brugernavn            → forsiden med "X har inviteret dig" (/?inviteret=brugernavn)
-//   /i/brugernavn?til=feed   → feedet som gæst (fx fra nyhedsbreve og YouTube)
+//   /i/brugernavn            → feedet med pop-up "X har inviteret dig" (/feed?inviteret=brugernavn)
+//   /i/brugernavn?til=feed   → samme (bruges i nyhedsbreve og på YouTube)
 //   /i/brugernavn?til=opret  → Opret profil
+// Facebook, Messenger, WhatsApp m.fl. sendes til forsiden, så delingen viser invitationsbilledet (feedet har intet delingsbillede).
 // Når profilen er oprettet, registreres invitationen i velkommen/actions.ts.
 
 import { NextResponse, type NextRequest } from "next/server";
 
 const REF_COOKIE = "fm_ref"; // Læses også i velkommen/actions.ts
+
+// Robotter der henter delingsbilleder til links
+const PREVIEW_BOTS = /facebookexternalhit|facebot|twitterbot|linkedinbot|slackbot|whatsapp|telegrambot|discordbot|skypeuripreview|pinterest|redditbot|applebot|googlebot|bingbot/i;
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ username: string }> }) {
   const { username } = await params;
@@ -19,14 +23,14 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
   const url = request.nextUrl.clone();
   url.search = "";
-  if (til === "feed") {
-    url.pathname = "/feed";
-  } else if (til === "opret") {
+  const bot = PREVIEW_BOTS.test(request.headers.get("user-agent") ?? "");
+  if (til === "opret" && !bot) {
     url.pathname = "/login";
     url.searchParams.set("opret", "1");
   } else {
-    url.pathname = "/";
-    if (valid) url.searchParams.set("inviteret", clean);
+    url.pathname = bot ? "/" : "/feed";
+    url.searchParams.set("inviteret", valid ? clean : "");
+    if (!valid && bot) url.search = "";
   }
 
   const res = NextResponse.redirect(url);

@@ -1,5 +1,5 @@
 // src/app/(app)/feed/page.tsx
-// OPDATERET (pop-up "Inviter dine fiskemakkere" efter brugerens første opslag – ?foerste=1). Gæster ser de 15 nyeste offentlige opslag.
+// OPDATERET (gæster fra et invitationslink får en pop-up med det samme – ?inviteret=brugernavn). Gæster ser de 15 nyeste offentlige opslag.
 // Faner for medlemmer: "Nyeste" i tidsrækkefølge, og "Anbefalet" sorteret af algoritmen.
 // Anbefalet: venner, dit område, dine grupper og aktivitet vægtes sammen med alder (se supabase/012_feed_ranking.sql).
 
@@ -13,6 +13,8 @@ import { LogoBadge } from "@/components/logo";
 import PostCard from "@/components/post-card";
 import ChallengeCard from "@/components/challenge-card";
 import { FirstPostInvite, InviteFeedCard } from "@/components/invite-cta";
+import InviteWelcome from "@/components/invite-welcome";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: "Feed",
@@ -22,11 +24,23 @@ export const metadata: Metadata = {
 
 const GUEST_LIMIT = 15;
 
-async function GuestFeed() {
+async function GuestFeed({ inviteret }: { inviteret?: string }) {
   const { posts } = await getPosts({ feedGroupIds: [], limit: GUEST_LIMIT });
+
+  // Kom fra et invitationslink? Så åbner velkomst-boksen med det samme
+  let invite: { name: string | null; avatarUrl: string | null } | null = null;
+  if (inviteret !== undefined) {
+    invite = { name: null, avatarUrl: null };
+    if (/^[a-z0-9_]{3,20}$/.test(inviteret)) {
+      const supabase = await createClient();
+      const { data } = await supabase.from("profiles").select("username, display_name, avatar_url").eq("username", inviteret).maybeSingle();
+      if (data) invite = { name: data.display_name ?? data.username, avatarUrl: data.avatar_url };
+    }
+  }
 
   return (
     <main className="mx-auto max-w-2xl space-y-4 px-4 py-6 sm:py-8">
+      {invite && <InviteWelcome name={invite.name} avatarUrl={invite.avatarUrl} />}
       {/* Velkomst kun for gæster */}
       <section className="overflow-hidden rounded-2xl bg-deep-900 text-mist-50 shadow-sm">
         <div className="flex items-start gap-4 p-5">
@@ -86,13 +100,13 @@ async function GuestFeed() {
 export default async function FeedPage({
   searchParams,
 }: {
-  searchParams: Promise<{ foer?: string; sortering?: string; side?: string; foerste?: string }>;
+  searchParams: Promise<{ foer?: string; sortering?: string; side?: string; foerste?: string; inviteret?: string }>;
 }) {
+  const { foer, sortering, side, foerste, inviteret } = await searchParams;
   const { userId } = await getCurrentProfile();
-  if (!userId) return <GuestFeed />;
+  if (!userId) return <GuestFeed inviteret={inviteret} />;
 
   const profile = await requireProfile();
-  const { foer, sortering, side, foerste } = await searchParams;
   const mode: "anbefalet" | "nyeste" = sortering === "anbefalet" ? "anbefalet" : "nyeste";
   const before = foer && !Number.isNaN(Date.parse(foer)) ? foer : undefined;
   const page = Math.max(0, Math.min(50, Number.parseInt(side ?? "0", 10) || 0));
