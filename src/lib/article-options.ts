@@ -95,6 +95,29 @@ export function tableOfContents(markdown: string) {
   return out;
 }
 
+// Hvor CTA-boksen til gæster skal stå midt i artiklen: før den mellemrubrik (##), der ligger tættest på 40 % af teksten.
+// Aldrig før første rubrik, og aldrig ved "Spørgsmål og svar" eller "Del ... på FiskoMan" og det, der kommer efter.
+// Giver rubrikkens nummer (0 = første ##), eller null, hvis artiklen er for kort til en boks i midten.
+export function midCtaHeadingIndex(markdown: string): number | null {
+  const lines = markdown.split("\n");
+  const heads: { pos: number; text: string }[] = [];
+  let pos = 0;
+  for (const line of lines) {
+    const m = /^##\s+(.+?)\s*#*\s*$/.exec(line);
+    if (m) heads.push({ pos, text: m[1].toLowerCase() });
+    pos += line.length + 1;
+  }
+  if (heads.length < 4) return null;
+  const target = markdown.length * 0.4;
+  let best: number | null = null;
+  for (let i = 1; i < heads.length; i++) {
+    const t = heads[i].text;
+    if (/spørgsmål og svar|faq|på fiskoman/.test(t)) break;
+    if (best === null || Math.abs(heads[i].pos - target) < Math.abs(heads[best].pos - target)) best = i;
+  }
+  return best;
+}
+
 // Spørgsmål og svar (til Google): alle ### under en ## der hedder "Spørgsmål og svar" eller "FAQ"
 export function faqFromMarkdown(markdown: string) {
   const lines = markdown.split("\n");
