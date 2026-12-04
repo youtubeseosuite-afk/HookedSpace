@@ -70,6 +70,13 @@ export function describeNotification(n: NotificationRow): NotificationText {
         url: n.business?.id ? `/virksomhed/${n.business.id}` : "/virksomhed",
       };
       break;
+    case "business_stocking":
+      p = {
+        title: `${n.business?.name ?? "En sø, du følger"} har sat fisk ud 🐟`,
+        body: snippet(n.post?.body, 140),
+        url: n.business?.slug ? `/v/${n.business.slug}` : postUrl,
+      };
+      break;
     case "business_rejected":
       p = {
         title: "Din virksomhedsside blev ikke godkendt",
