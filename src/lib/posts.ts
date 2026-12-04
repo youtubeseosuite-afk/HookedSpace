@@ -68,7 +68,7 @@ const POST_SELECT = `
   id, body, feeling, location_name, visibility, weight_kg, length_cm, released, is_trophy, created_at, edited_at,
   is_share, shared_post_id, is_pr, is_new_species,
   author:profiles!posts_user_id_fkey ( id, username, display_name, avatar_url, flex ),
-  species ( name ),
+  species:species!posts_species_id_fkey ( name ),
   post_images ( storage_path, width, height, position ),
   post_tags ( tagged:profiles!post_tags_tagged_user_id_fkey ( id, username, display_name ) ),
   post_reactions ( count ),

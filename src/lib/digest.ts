@@ -30,7 +30,7 @@ export async function buildDigest(): Promise<DigestContent> {
     db
       .from("posts")
       .select(
-        "id, body, created_at, author:profiles!posts_user_id_fkey ( username, display_name ), species ( name ), post_images ( storage_path, position ), post_reactions ( count )"
+        "id, body, created_at, author:profiles!posts_user_id_fkey ( username, display_name ), species:species!posts_species_id_fkey ( name ), post_images ( storage_path, position ), post_reactions ( count )"
       )
       .eq("visibility", "public")
       .is("group_id", null)

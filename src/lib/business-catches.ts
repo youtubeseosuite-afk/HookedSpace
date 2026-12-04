@@ -28,7 +28,7 @@ type Raw = {
 };
 
 const SELECT =
-  "id, created_at, weight_kg, length_cm, species ( name ), author:profiles!posts_user_id_fkey ( username, display_name, avatar_url ), post_images ( storage_path, position )";
+  "id, created_at, weight_kg, length_cm, species:species!posts_species_id_fkey ( name ), author:profiles!posts_user_id_fkey ( username, display_name, avatar_url ), post_images ( storage_path, position )";
 
 function toCatch(p: Raw): BusinessCatch {
   const first = [...(p.post_images ?? [])].sort((x, y) => x.position - y.position)[0];

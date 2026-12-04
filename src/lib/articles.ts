@@ -112,7 +112,7 @@ export async function latestCatches(speciesIds: number[], limit = 6): Promise<Ca
   const supabase = await createClient();
   const { data } = await supabase
     .from("posts")
-    .select("id, species ( name ), author:profiles!posts_user_id_fkey ( username ), post_images ( storage_path, position )")
+    .select("id, species:species!posts_species_id_fkey ( name ), author:profiles!posts_user_id_fkey ( username ), post_images ( storage_path, position )")
     .in("species_id", speciesIds)
     .eq("visibility", "public")
     .is("group_id", null)
