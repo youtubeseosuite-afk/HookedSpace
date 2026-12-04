@@ -1,13 +1,14 @@
 // src/app/sitemap.ts
 // OPDATERET (/support i stedet for /faq). fiskoman.dk/sitemap.xml til Google: de faste offentlige sider, Fiskeskolen med de 5 emner,
 // alle udgivne artikler og alle godkendte virksomhedssider.
-// Hentes med den offentlige nøgle (som en gæst), så kun det, alle må se, kommer med. Opdateres højst hver time.
+// Hentes med den offentlige nøgle (som en gæst), så kun det, alle må se, kommer med.
+// Bygges ved hvert kald uden cache, så nye artikler kommer med med det samme (den gamle timecache viste forældede data).
 
 import type { MetadataRoute } from "next";
 import { createClient } from "@supabase/supabase-js";
 import { ARTICLE_CATEGORIES, articlePath } from "@/lib/article-options";
 
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 
 const SITE = "https://fiskoman.dk";
 
@@ -28,6 +29,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
       auth: { persistSession: false },
+      global: { fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }) },
     });
     const { data } = await supabase
       .from("articles")
