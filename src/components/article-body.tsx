@@ -1,5 +1,5 @@
 // src/components/article-body.tsx
-// OPDATERET (fed tekst og links kan læses i den mørke faktaboks). Viser en Fiskeskole-artikel skrevet i Markdown: overskrifter med ankre (til indholdsfortegnelsen),
+// OPDATERET (affiliate-links via Partner-ads får rel="sponsored", og artiklen får en annoncemarkering øverst). Fed tekst og links kan læses i den mørke faktaboks. Viser en Fiskeskole-artikel skrevet i Markdown: overskrifter med ankre (til indholdsfortegnelsen),
 // billeder, tabeller, faktabokse ("> [!fakta]"), tip-bokse ("> [!tip]") og YouTube-videoer (et link alene på en linje).
 // Bruges både i admin-editorens forhåndsvisning og på artikelsiden.
 
@@ -49,6 +49,24 @@ const BOXES = {
   advarsel: { label: "Vigtigt", icon: AlertTriangle, cls: "bg-red-50 text-deep-950", title: "text-red-700" },
 } as const;
 
+// Links via affiliate-netværk (Partner-ads) er reklame: de markeres som sponsored, så Google ikke tæller dem som anbefalinger,
+// og artiklen får en annoncemarkering (markedsføringsloven kræver, at reklame tydeligt fremgår som reklame).
+const AFFILIATE_HOSTS = ["partner-ads.com"];
+
+function isAffiliateLink(href: string | undefined) {
+  if (!href?.startsWith("http")) return false;
+  try {
+    const host = new URL(href).hostname.replace(/^www\./, "");
+    return AFFILIATE_HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
+  } catch {
+    return false;
+  }
+}
+
+function hasAffiliateLinks(markdown: string) {
+  return /https?:\/\/[^\s)]*partner-ads\.com/i.test(markdown);
+}
+
 export default function ArticleBody({ markdown }: { markdown: string }) {
   const seen = new Map<string, number>();
   const idFor = (children: React.ReactNode) => {
@@ -92,11 +110,12 @@ export default function ArticleBody({ markdown }: { markdown: string }) {
     },
     a: ({ href, children }) => {
       const external = href?.startsWith("http") && !href.includes("fiskoman.dk");
+      const sponsored = isAffiliateLink(href);
       return (
         <a
           href={href}
           className="font-medium text-deep-700 underline decoration-lure-400 decoration-2 underline-offset-2 hover:text-deep-950"
-          {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+          {...(external ? { target: "_blank", rel: sponsored ? "sponsored nofollow noopener" : "noopener noreferrer" } : {})}
         >
           {children}
         </a>
@@ -144,6 +163,12 @@ export default function ArticleBody({ markdown }: { markdown: string }) {
 
   return (
     <div className="text-[19px] leading-[1.7] text-deep-900 sm:text-[20px]">
+      {hasAffiliateLinks(markdown) && (
+        <p className="mb-6 rounded-lg bg-mist-50 px-4 py-2.5 text-[15px] leading-snug text-deep-800 ring-1 ring-mist-100">
+          <strong className="font-semibold text-deep-950">Annonce:</strong> Artiklen indeholder affiliate-links. Køber du via et link, får
+          FiskoMan en lille provision. Det koster ikke dig noget ekstra.
+        </p>
+      )}
       <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeBoxes]} components={components}>
         {markdown}
       </ReactMarkdown>
