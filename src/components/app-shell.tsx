@@ -1,5 +1,5 @@
 // src/components/app-shell.tsx
-// OPDATERET (Support i stedet for FAQ i menuen). Desktop: Beskeder, Notifikationer, Ny Post og profilbillede i topbjælken; Log ud nederst i sidebaren. Gæster får samme menu; punkter der kræver profil åbner opret-profil-boksen. App-rammen: smal sidebar på tablet/desktop (ikoner, tekst ved hover) og topbar med burger-menu på mobil.
+// OPDATERET (Inviter venner åbner en boks). Desktop: Beskeder, Notifikationer, Ny Post og profilbillede i topbjælken; Log ud nederst i sidebaren. Gæster får samme menu; punkter der kræver profil åbner opret-profil-boksen. App-rammen: smal sidebar på tablet/desktop (ikoner, tekst ved hover) og topbar med burger-menu på mobil.
 
 "use client";
 
@@ -30,6 +30,7 @@ import { LogoBadge } from "@/components/logo";
 import RightRail from "@/components/right-rail";
 import { JoinPromptHost, openJoinPrompt } from "@/components/join-prompt";
 import { GuestCtaBar } from "@/components/guest-shell";
+import InviteModal from "@/components/invite-modal";
 import InstallAppButton from "@/components/install-app";
 
 // join = kræver profil: gæster får opret-profil-boksen i stedet
@@ -82,6 +83,8 @@ export default function AppShell({
   const pathname = usePathname();
   const guest = !username;
   const [menuOpen, setMenuOpen] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const closeInvite = useCallback(() => setInviteOpen(false), []);
   const [unread, setUnread] = useState(0);
   const [unreadMsgs, setUnreadMsgs] = useState(0);
 
@@ -183,6 +186,7 @@ export default function AppShell({
 
   return (
     <div className="min-h-dvh">
+      {inviteOpen && username && <InviteModal username={username} onClose={closeInvite} />}
       {/* ---------- Mobil: topbar ---------- */}
       <header className="sticky top-0 z-40 border-b border-deep-800 bg-deep-900 text-mist-50 md:hidden">
         <div className="flex h-14 items-center justify-between px-4">
@@ -251,7 +255,13 @@ export default function AppShell({
                         setMenuOpen(false);
                         openJoinPrompt(join);
                       }
-                    : undefined
+                    : href === "/inviter"
+                      ? (e) => {
+                          e.preventDefault();
+                          setMenuOpen(false);
+                          setInviteOpen(true);
+                        }
+                      : undefined
                 }
                 className={`flex items-center gap-3 rounded-lg px-3 py-3 text-base ${
                   isActive(href) ? "bg-deep-800 text-lure-400" : "text-mist-100 hover:bg-deep-800"
@@ -305,7 +315,12 @@ export default function AppShell({
                       e.preventDefault();
                       openJoinPrompt(join);
                     }
-                  : undefined
+                  : href === "/inviter"
+                    ? (e) => {
+                        e.preventDefault();
+                        setInviteOpen(true);
+                      }
+                    : undefined
               }
               className={`flex h-11 items-center rounded-lg px-3 ${
                 isActive(href) ? "bg-deep-800 text-lure-400" : "text-mist-100 hover:bg-deep-800"
