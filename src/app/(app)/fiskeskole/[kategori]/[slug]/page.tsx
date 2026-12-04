@@ -1,5 +1,5 @@
 // src/app/(app)/fiskeskole/[kategori]/[slug]/page.tsx
-// OPDATERET (større skrift i manchet og indholdsfortegnelse). Én artikel i Fiskeskolen: brødkrummer, forsidebillede, indholdsfortegnelse, teksten, seneste fangster af artiklens arter
+// OPDATERET (CTA-bokse til gæster: én midt i artiklen og én efter den, begge med vej tilbage til artiklen). Én artikel i Fiskeskolen: brødkrummer, forsidebillede, indholdsfortegnelse, teksten, seneste fangster af artiklens arter
 // og relaterede artikler. Opmærkning til Google: Article, BreadcrumbList og FAQPage (fra "Spørgsmål og svar").
 // Admins kan se kladder og planlagte artikler med en markering øverst. Alle andre ser kun udgivne.
 
@@ -14,6 +14,7 @@ import {
   articlePath,
   faqFromMarkdown,
   levelLabel,
+  midCtaHeadingIndex,
   tableOfContents,
   type ArticleComment,
 } from "@/lib/article-options";
@@ -27,6 +28,7 @@ import ViewCounter from "../../view-counter";
 import ArticleActions from "./article-actions";
 import ReadTracker from "./read-tracker";
 import ArticleComments from "./article-comments";
+import { JoinCtaEnd, JoinCtaMid } from "./join-cta";
 
 type Params = { kategori: string; slug: string };
 
@@ -88,6 +90,9 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
     userId ? supabase.rpc("is_site_admin", { uid: userId }) : Promise.resolve({ data: false }),
   ]);
   const toc = tableOfContents(a.body);
+  // Gæster ser en opfordring til at blive medlem midt i artiklen (kun i udgivne artikler)
+  const guestCta = !userId && live;
+  const midCta = guestCta ? midCtaHeadingIndex(a.body) : null;
   const faq = faqFromMarkdown(a.body);
   const level = levelLabel(a.level);
   const cover = a.cover_path ? articleImageUrl(a.cover_path) : null;
@@ -175,7 +180,10 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
         )}
 
         <div className="mt-6">
-          <ArticleBody markdown={a.body} />
+          <ArticleBody
+            markdown={a.body}
+            beforeHeading={midCta !== null ? { index: midCta, node: <JoinCtaMid category={category.key} path={articlePath(a)} /> } : undefined}
+          />
         </div>
 
         {live && (
@@ -216,15 +224,7 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
         </div>
       )}
 
-      {!userId && (
-        <aside className="mt-8 rounded-2xl bg-deep-900 p-5 text-mist-50">
-          <p className="text-lg font-bold">Fangede du noget?</p>
-          <p className="mt-1 text-sm text-reed-300">Del fangsten med andre lystfiskere, få tips og byg din trofævæg. Det er gratis.</p>
-          <Link href="/login?opret=1" className="mt-3 inline-block rounded-lg bg-lure-400 px-4 py-2 text-sm font-bold text-deep-950 hover:bg-lure-500">
-            Opret profil
-          </Link>
-        </aside>
-      )}
+      {guestCta && <JoinCtaEnd path={articlePath(a)} />}
 
       {live && (
         <div className="mt-10">

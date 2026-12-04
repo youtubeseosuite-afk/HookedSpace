@@ -1,7 +1,7 @@
 // src/components/article-body.tsx
 // OPDATERET (affiliate-links via Partner-ads får rel="sponsored", og artiklen får en annoncemarkering øverst). Fed tekst og links kan læses i den mørke faktaboks. Viser en Fiskeskole-artikel skrevet i Markdown: overskrifter med ankre (til indholdsfortegnelsen),
 // billeder, tabeller, faktabokse ("> [!fakta]"), tip-bokse ("> [!tip]") og YouTube-videoer (et link alene på en linje).
-// Bruges både i admin-editorens forhåndsvisning og på artikelsiden.
+// Bruges både i admin-editorens forhåndsvisning og på artikelsiden. Artikelsiden kan sætte en boks ind før en bestemt mellemrubrik (CTA til gæster).
 
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -67,8 +67,16 @@ function hasAffiliateLinks(markdown: string) {
   return /https?:\/\/[^\s)]*partner-ads\.com/i.test(markdown);
 }
 
-export default function ArticleBody({ markdown }: { markdown: string }) {
+export default function ArticleBody({
+  markdown,
+  beforeHeading,
+}: {
+  markdown: string;
+  // Indsæt noget før mellemrubrik nr. index (0 = første ##)
+  beforeHeading?: { index: number; node: React.ReactNode };
+}) {
   const seen = new Map<string, number>();
+  let h2Count = 0;
   const idFor = (children: React.ReactNode) => {
     let id = headingId(textOf(children).replace(/[*_`]/g, ""));
     const n = seen.get(id) ?? 0;
@@ -78,11 +86,23 @@ export default function ArticleBody({ markdown }: { markdown: string }) {
   };
 
   const components: Components = {
-    h2: ({ children }) => (
-      <h2 id={idFor(children)} className="mt-10 scroll-mt-24 text-[26px] font-bold leading-tight text-deep-950 sm:text-[28px]">
-        {children}
-      </h2>
-    ),
+    h2: ({ children }) => {
+      const n = h2Count++;
+      const heading = (
+        <h2 id={idFor(children)} className="mt-10 scroll-mt-24 text-[26px] font-bold leading-tight text-deep-950 sm:text-[28px]">
+          {children}
+        </h2>
+      );
+      if (beforeHeading && beforeHeading.index === n) {
+        return (
+          <>
+            {beforeHeading.node}
+            {heading}
+          </>
+        );
+      }
+      return heading;
+    },
     h3: ({ children }) => <h3 className="mt-7 text-[21px] font-semibold leading-snug text-deep-950 sm:text-[22px]">{children}</h3>,
     h4: ({ children }) => <h4 className="mt-5 font-semibold text-deep-950">{children}</h4>,
     p: ({ children, node }) => {
