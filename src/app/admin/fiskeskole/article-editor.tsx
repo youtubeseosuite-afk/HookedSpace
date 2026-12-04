@@ -1,5 +1,5 @@
 // src/app/admin/fiskeskole/article-editor.tsx
-// OPDATERET (AI-knapperne stopper altid og viser fejlen, hvis kaldet fejler). Har også fokusord, SEO-tjek, forslag til interne links og AI-hjælp til SEO-felter og spørgsmål/svar.
+// OPDATERET (rydder cachen for sitemap.xml og artikelsiderne, når en artikel gemmes eller slettes). AI-knapperne stopper altid og viser fejlen, hvis kaldet fejler. Har også fokusord, SEO-tjek, forslag til interne links og AI-hjælp til SEO-felter og spørgsmål/svar.
 // Admin: skriv og redigér en artikel til Fiskeskolen. Markdown-editor med værktøjslinje og live forhåndsvisning,
 // billeder (forside og i teksten), kategori, niveau, arter, tags, SEO-felter med Google-forhåndsvisning,
 // og Gem kladde / Udgiv / Planlæg.
@@ -40,6 +40,7 @@ import { ARTICLE_CATEGORIES, ARTICLE_LEVELS, articleImageUrl, articlePath, slugi
 import ArticleBody from "@/components/article-body";
 import { seoCheck, suggestLinks, type LinkTarget } from "@/lib/seo-check";
 import { aiDraft, aiFaq, aiSeoFields, type AiUsage, type DraftLength } from "./ai-actions";
+import { refreshArticlePages } from "./actions";
 
 export type EditorArticle = {
   id: string;
@@ -118,6 +119,10 @@ export default function ArticleEditor({
   const [seoDescription, setSeoDescription] = useState(initial?.seo_description ?? "");
   const [status, setStatus] = useState(initial?.status ?? "draft");
   const [publishedAt, setPublishedAt] = useState(initial?.published_at ?? null);
+  // Sidst gemte adresse, så cachen også ryddes for den gamle adresse, hvis slug eller kategori ændres
+  const savedRef = useRef<{ category: string; slug: string } | null>(
+    initial?.slug && initial?.category ? { category: initial.category, slug: initial.slug } : null,
+  );
   const [focus, setFocus] = useState(initial?.focus_keyword ?? "");
   const [ai, setAi] = useState<null | "seo" | "faq" | "draft">(null);
   const [draftOpen, setDraftOpen] = useState(!initial?.body?.trim());
@@ -289,6 +294,10 @@ export default function ArticleEditor({
       return;
     }
 
+    // Sitemap, Fiskeskolen og artiklen skal vise ændringen med det samme (også den gamle adresse, hvis slug er ændret)
+    refreshArticlePages({ category, slug: s }, savedRef.current).catch(() => {});
+    savedRef.current = { category, slug: s };
+
     setSlug(s);
     setStatus(nextStatus);
     setPublishedAt(nextPublishedAt);
@@ -319,6 +328,7 @@ export default function ArticleEditor({
     const { error } = await supabase.from("articles").delete().eq("id", id);
     setBusy(null);
     if (error) return setMessage({ ok: false, text: "Artiklen kunne ikke slettes." });
+    if (savedRef.current) await refreshArticlePages(savedRef.current).catch(() => {});
     router.push("/admin/fiskeskole");
     router.refresh();
   }
