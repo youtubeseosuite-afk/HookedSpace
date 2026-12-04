@@ -35,6 +35,7 @@ export type EditablePost = {
   length_cm: number | null;
   released: boolean | null;
   is_trophy: boolean;
+  catch_business_id: string | null;
   images: { id: string; storage_path: string; url: string; width: number | null; height: number | null }[];
   tagged: string[];
 };
@@ -117,7 +118,7 @@ export default function PostForm({
 
   const startPlace = !existing && catchPlaces.some((c) => c.id === initialCatchPlaceId) ? initialCatchPlaceId : null;
   const [isCatch, setIsCatch] = useState(Boolean(existing?.species_id) || Boolean(startPlace));
-  const [catchPlaceId, setCatchPlaceId] = useState<string>(startPlace ?? "");
+  const [catchPlaceId, setCatchPlaceId] = useState<string>(existing?.catch_business_id ?? startPlace ?? "");
   // Post som virksomhed (kun nye opslag, ikke i grupper)
   const canPostAsBusiness = !existing && !group && businesses.length > 0;
   const [asBusinessId, setAsBusinessId] = useState<string | null>(
@@ -329,6 +330,7 @@ export default function PostForm({
         length_cm: isCatch ? parseDecimal(length) : null,
         released: isCatch && released !== "" ? released === "ja" : null,
         is_trophy: isCatch ? isTrophy : false,
+        catch_business_id: isCatch && catchPlaceId ? catchPlaceId : null,
         edited_at: new Date().toISOString(),
       })
       .eq("id", postId);
@@ -660,7 +662,7 @@ export default function PostForm({
                   </optgroup>
                 ))}
               </select>
-              {!existing && catchPlaces.length > 0 && (
+              {catchPlaces.length > 0 && (
                 <select
                   value={catchPlaceId}
                   onChange={(e) => setCatchPlaceId(e.target.value)}
