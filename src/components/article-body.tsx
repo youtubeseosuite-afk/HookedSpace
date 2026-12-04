@@ -1,5 +1,5 @@
 // src/components/article-body.tsx
-// OPDATERET (større skrift, så artiklerne er lettere at læse). Viser en Fiskeskole-artikel skrevet i Markdown: overskrifter med ankre (til indholdsfortegnelsen),
+// OPDATERET (fed tekst og links kan læses i den mørke faktaboks). Viser en Fiskeskole-artikel skrevet i Markdown: overskrifter med ankre (til indholdsfortegnelsen),
 // billeder, tabeller, faktabokse ("> [!fakta]"), tip-bokse ("> [!tip]") og YouTube-videoer (et link alene på en linje).
 // Bruges både i admin-editorens forhåndsvisning og på artikelsiden.
 
@@ -44,7 +44,7 @@ function rehypeBoxes() {
 }
 
 const BOXES = {
-  fakta: { label: "Fakta", icon: Info, cls: "bg-deep-900 text-mist-50", title: "text-lure-400" },
+  fakta: { label: "Fakta", icon: Info, cls: "bg-deep-900 text-mist-50 [&_strong]:text-lure-400 [&_a]:text-lure-400 [&_li]:marker:text-lure-400", title: "text-lure-400" },
   tip: { label: "Tip", icon: Lightbulb, cls: "bg-reed-300/30 text-deep-950", title: "text-deep-900" },
   advarsel: { label: "Vigtigt", icon: AlertTriangle, cls: "bg-red-50 text-deep-950", title: "text-red-700" },
 } as const;
