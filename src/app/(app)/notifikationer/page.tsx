@@ -1,5 +1,5 @@
 // src/app/(app)/notifikationer/page.tsx
-// OPDATERET (business_admin og auktion tabt). Liste over notifikationer (reaktioner, kommentarer, tags, delinger, nye følgere, badges og auktioner).
+// OPDATERET (udsætninger fra virksomheder, du følger). Liste over notifikationer (reaktioner, kommentarer, tags, delinger, nye følgere, badges og auktioner).
 // Ulæste markeres med en prik og bliver markeret som læst, når siden åbnes.
 
 import type { Metadata } from "next";
@@ -37,7 +37,8 @@ type NotificationType =
   | "referral"
   | "business_approved"
   | "business_rejected"
-  | "business_admin";
+  | "business_admin"
+  | "business_stocking";
 
 type AuctionType = Extract<NotificationType, `auction_${string}`>;
 
@@ -60,7 +61,7 @@ type Row = {
   business: { id: string; slug: string; name: string; rejection_reason: string | null } | null;
 };
 
-const TEXT: Record<Exclude<NotificationType, "badge" | "challenge" | "group_request" | "group_approved" | "flex_level" | "business_approved" | "business_rejected" | "business_admin" | AuctionType>, string> = {
+const TEXT: Record<Exclude<NotificationType, "badge" | "challenge" | "group_request" | "group_approved" | "flex_level" | "business_approved" | "business_rejected" | "business_admin" | "business_stocking" | AuctionType>, string> = {
   reaction: "gav dit opslag et Knæk og bræk",
   comment: "kommenterede dit opslag",
   tag: "taggede dig i et opslag",
@@ -76,6 +77,7 @@ function hrefFor(n: Row, me: CurrentProfile) {
   if (n.type === "business_approved") return n.business ? `/v/${n.business.slug}` : "/virksomhed/ny";
   if (n.type === "business_rejected") return "/virksomhed/ny";
   if (n.type === "business_admin") return n.business ? `/virksomhed/${n.business.id}` : "/virksomhed";
+  if (n.type === "business_stocking") return n.business ? `/v/${n.business.slug}` : n.post_id ? `/p/${n.post_id}` : "#";
   if (n.type.startsWith("auction_")) {
     if (!n.auction) return "/auktioner";
     return n.type === "auction_message" || n.type === "auction_won" || n.type === "auction_sold"
@@ -232,6 +234,31 @@ export default async function NotifikationerPage() {
                         Stangen bøjer! Du har nået Flex-niveau {lvl.level}:{" "}
                         <span className="font-semibold text-deep-950">{lvl.name}</span>
                       </span>
+                      <span className={`mt-0.5 block text-xs ${unread ? "font-semibold text-lure-500" : "text-deep-700"}`}>
+                        {timeAgo(n.created_at)}
+                      </span>
+                    </span>
+                    {unread && <span className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-lure-400" aria-label="Ulæst" />}
+                  </Link>
+                </li>
+              );
+            }
+
+            if (n.type === "business_stocking") {
+              return (
+                <li key={n.id}>
+                  <Link
+                    href={href}
+                    className={`flex items-start gap-3 p-4 transition hover:bg-mist-50 ${unread ? "bg-lure-400/10" : ""}`}
+                  >
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-deep-900 text-lg" aria-hidden>
+                      🐟
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm text-deep-900">
+                        <span className="font-semibold text-deep-950">{n.business?.name ?? "En sø, du følger"}</span> har sat fisk ud
+                      </span>
+                      {n.post?.body && <span className="mt-0.5 block truncate text-sm text-deep-700">{n.post.body}</span>}
                       <span className={`mt-0.5 block text-xs ${unread ? "font-semibold text-lure-500" : "text-deep-700"}`}>
                         {timeAgo(n.created_at)}
                       </span>

@@ -1,5 +1,5 @@
 // src/app/(app)/post/ny/post-form.tsx
-// OPDATERET (kan postes som virksomhed; efter brugerens første opslag vises "Inviter dine fiskemakkere" i feedet). Opslagsformularen: tekst, op til 5 billeder, følelse, sted, tag venner, valgfri fangstdetaljer og synlighed.
+// OPDATERET ("Fanget hos" på fangster og udsætninger, når man poster som virksomhed; kan postes som virksomhed; efter brugerens første opslag vises "Inviter dine fiskemakkere" i feedet). Opslagsformularen: tekst, op til 5 billeder, følelse, sted, tag venner, valgfri fangstdetaljer og synlighed.
 
 "use client";
 
@@ -41,6 +41,9 @@ export type EditablePost = {
 
 const MAX_IMAGES = 5;
 
+// En godkendt virksomhed, en fangst kan knyttes til ("Fanget hos ...")
+export type CatchPlace = { id: string; name: string; city: string | null };
+
 const VISIBILITY: { value: Visibility; label: string; icon: typeof Globe; hint: string }[] = [
   { value: "public", label: "Offentlig", icon: Globe, hint: "Alle kan se det, også uden login og via delte links" },
   { value: "followers", label: "Følgere", icon: Users, hint: "Kun dem der følger dig" },
@@ -74,6 +77,8 @@ export default function PostForm({
   existing = null,
   businesses = [],
   initialBusinessId = null,
+  catchPlaces = [],
+  initialCatchPlaceId = null,
 }: {
   userId: string;
   displayName: string;
@@ -84,6 +89,8 @@ export default function PostForm({
   existing?: EditablePost | null;
   businesses?: PostAsBusiness[];
   initialBusinessId?: string | null;
+  catchPlaces?: CatchPlace[];
+  initialCatchPlaceId?: string | null; // Fra QR-skiltet ved søen (?hos=...)
 }) {
   const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -106,9 +113,11 @@ export default function PostForm({
   const [tagged, setTagged] = useState<string[]>(existing?.tagged ?? []);
   const [friendSearch, setFriendSearch] = useState("");
   const [visibility, setVisibility] = useState<Visibility>(existing?.visibility ?? "public");
-  const [panel, setPanel] = useState<Panel>(null);
+  const [panel, setPanel] = useState<Panel>(!existing && catchPlaces.some((c) => c.id === initialCatchPlaceId) ? "catch" : null);
 
-  const [isCatch, setIsCatch] = useState(Boolean(existing?.species_id));
+  const startPlace = !existing && catchPlaces.some((c) => c.id === initialCatchPlaceId) ? initialCatchPlaceId : null;
+  const [isCatch, setIsCatch] = useState(Boolean(existing?.species_id) || Boolean(startPlace));
+  const [catchPlaceId, setCatchPlaceId] = useState<string>(startPlace ?? "");
   // Post som virksomhed (kun nye opslag, ikke i grupper)
   const canPostAsBusiness = !existing && !group && businesses.length > 0;
   const [asBusinessId, setAsBusinessId] = useState<string | null>(
@@ -126,6 +135,10 @@ export default function PostForm({
     existing?.released == null ? "" : existing.released ? "ja" : "nej"
   );
   const [isTrophy, setIsTrophy] = useState(existing?.is_trophy ?? false);
+  // Udsætning (kun når man poster som virksomhed)
+  const [isStocking, setIsStocking] = useState(false);
+  const [stockKg, setStockKg] = useState("");
+  const [stockSpeciesId, setStockSpeciesId] = useState("");
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -195,12 +208,18 @@ export default function PostForm({
   async function handleSubmit() {
     setError(null);
     const text = body.trim();
-    if (!text && images.length === 0) {
+    if (!text && images.length === 0 && !(asBusiness && isStocking && stockKg.trim())) {
       setError("Skriv noget eller tilføj et billede.");
       return;
     }
     if (isCatch && !speciesId) {
       setError("Vælg en art, eller slå fangst fra.");
+      return;
+    }
+    const stocking = !existing && asBusiness && isStocking;
+    const kg = stocking ? parseDecimal(stockKg) : null;
+    if (stocking && !kg) {
+      setError("Skriv hvor mange kg, der er sat ud, eller slå udsætning fra.");
       return;
     }
 
@@ -216,7 +235,7 @@ export default function PostForm({
       .from("posts")
       .insert({
         user_id: userId,
-        body: text || null,
+        body: text || (stocking ? stockingText(kg, stockSpeciesId) : null),
         feeling,
         location_name: location.trim() || null,
         visibility: group || asBusiness ? "public" : visibility,
@@ -227,6 +246,9 @@ export default function PostForm({
         length_cm: isCatch ? parseDecimal(length) : null,
         released: isCatch && released !== "" ? released === "ja" : null,
         is_trophy: isCatch ? isTrophy : false,
+        // Nye felter sendes kun, når de er udfyldt
+        ...(isCatch && catchPlaceId ? { catch_business_id: catchPlaceId } : {}),
+        ...(stocking && kg ? { stocking_kg: kg, stocking_species_id: stockSpeciesId ? Number(stockSpeciesId) : null } : {}),
       })
       .select("id")
       .single();
@@ -284,6 +306,11 @@ export default function PostForm({
 
     router.push(group ? `/g/${group.slug}` : asBusiness ? `/v/${asBusiness.slug}` : first ? "/feed?foerste=1" : "/feed");
     router.refresh();
+  }
+
+  function stockingText(kg: number | null, sid: string) {
+    const sp = species.find((x) => String(x.id) === sid)?.name.toLowerCase();
+    return `Vi har sat ${String(kg).replace(".", ",")} kg${sp ? ` ${sp}` : " fisk"} ud i dag. Knæk og bræk! 🎣`;
   }
 
   // Gem ændringer i et eksisterende opslag
@@ -398,6 +425,43 @@ export default function PostForm({
               {o.name}
             </button>
           ))}
+        </div>
+      )}
+
+      {/* Udsætning: kun når man poster som virksomhed. Følgerne får besked. */}
+      {asBusiness && (
+        <div className="border-b border-mist-100 px-4 py-3">
+          <label className="flex items-center gap-2 text-sm font-medium text-deep-900">
+            <input type="checkbox" checked={isStocking} onChange={(e) => setIsStocking(e.target.checked)} className="h-4 w-4 accent-deep-900" />
+            🐟 Meld en udsætning (følgerne får besked)
+          </label>
+          {isStocking && (
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <input
+                value={stockKg}
+                onChange={(e) => setStockKg(e.target.value)}
+                inputMode="decimal"
+                placeholder="Kg sat ud"
+                className="rounded-lg border border-mist-100 bg-white px-3 py-2 text-deep-950 outline-none focus:border-deep-700"
+              />
+              <select
+                value={stockSpeciesId}
+                onChange={(e) => setStockSpeciesId(e.target.value)}
+                aria-label="Art"
+                className="rounded-lg border border-mist-100 bg-white px-3 py-2 text-deep-950 outline-none focus:border-deep-700"
+              >
+                <option value="">Art (valgfrit)</option>
+                {species
+                  .filter((x) => x.water_type !== "salt")
+                  .map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.name}
+                    </option>
+                  ))}
+              </select>
+              <p className="col-span-2 text-xs text-deep-700">Skriver du ikke selv en tekst, skriver vi fx &quot;Vi har sat 150 kg regnbueørred ud i dag&quot;.</p>
+            </div>
+          )}
         </div>
       )}
 
@@ -596,6 +660,22 @@ export default function PostForm({
                   </optgroup>
                 ))}
               </select>
+              {!existing && catchPlaces.length > 0 && (
+                <select
+                  value={catchPlaceId}
+                  onChange={(e) => setCatchPlaceId(e.target.value)}
+                  aria-label="Fanget hos"
+                  className="w-full rounded-lg border border-mist-100 bg-white px-3 py-2 text-deep-950 outline-none focus:border-deep-700"
+                >
+                  <option value="">Fanget hos (valgfrit): put &amp; take, guide …</option>
+                  {catchPlaces.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                      {c.city ? ` – ${c.city}` : ""}
+                    </option>
+                  ))}
+                </select>
+              )}
               <div className="grid grid-cols-2 gap-2">
                 <input
                   value={weight}

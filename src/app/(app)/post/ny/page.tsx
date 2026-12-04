@@ -1,19 +1,19 @@
 // src/app/(app)/post/ny/page.tsx
-// OPDATERET (post som virksomhed – ?som=<id>; ?gruppe=<adresse> skriver opslaget i en gruppe, hvis du er medlem). Siden "Ny Post". Henter arter og brugerens venner (gensidig følg) og viser opslagsformularen.
+// OPDATERET ("Fanget hos": liste over godkendte søer/guider/foreninger; ?hos=<adresse> fra QR-skiltet vælger stedet; post som virksomhed – ?som=<id>; ?gruppe=<adresse> skriver opslaget i en gruppe, hvis du er medlem). Siden "Ny Post". Henter arter og brugerens venner (gensidig følg) og viser opslagsformularen.
 
 import type { Metadata } from "next";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
-import PostForm, { type Friend, type Species, type PostGroup, type PostAsBusiness } from "./post-form";
+import PostForm, { type CatchPlace, type Friend, type Species, type PostGroup, type PostAsBusiness } from "./post-form";
 
 export const metadata: Metadata = {
   title: "Ny Post",
 };
 
-export default async function NyPostPage({ searchParams }: { searchParams: Promise<{ gruppe?: string; som?: string }> }) {
+export default async function NyPostPage({ searchParams }: { searchParams: Promise<{ gruppe?: string; som?: string; hos?: string }> }) {
   const profile = await requireProfile();
-  const { gruppe, som } = await searchParams;
+  const { gruppe, som, hos } = await searchParams;
   const supabase = await createClient();
 
   // Opslag i en gruppe: kun hvis du er aktivt medlem
@@ -40,6 +40,17 @@ export default async function NyPostPage({ searchParams }: { searchParams: Promi
     ? await supabase.from("businesses").select("id, slug, name, logo_path").in("id", bizIds).eq("status", "approved").order("name")
     : { data: [] };
   const businesses = (bizData ?? []) as PostAsBusiness[];
+
+  // Steder man kan have fanget sin fisk (put & take, guider, foreninger)
+  const { data: placeRows } = await supabase
+    .from("businesses")
+    .select("id, slug, name, city")
+    .eq("status", "approved")
+    .in("type", ["put_take", "guide", "forening"])
+    .order("name")
+    .limit(1000);
+  const catchPlaces = (placeRows ?? []).map(({ id, name, city }) => ({ id, name, city })) as CatchPlace[];
+  const initialCatchPlaceId = hos ? ((placeRows ?? []).find((p) => p.slug === hos)?.id ?? null) : null;
 
   const [{ data: species }, { data: following }, { data: followers }] = await Promise.all([
     supabase.from("species").select("id, name, water_type").order("name"),
@@ -81,6 +92,8 @@ export default async function NyPostPage({ searchParams }: { searchParams: Promi
         friends={friends}
         businesses={businesses}
         initialBusinessId={som ?? null}
+        catchPlaces={catchPlaces}
+        initialCatchPlaceId={initialCatchPlaceId}
       />
     </main>
   );
