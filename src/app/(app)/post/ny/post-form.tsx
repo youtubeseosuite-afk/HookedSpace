@@ -255,7 +255,8 @@ export default function PostForm({
       .single();
 
     if (postError || !post) {
-      setError("Opslaget kunne ikke gemmes. Prøv igen.");
+      console.error("Opslag fejlede", postError);
+      setError(`Opslaget kunne ikke gemmes. Prøv igen.${postError?.message ? ` (${postError.message})` : ""}`);
       setSubmitting(false);
       return;
     }
@@ -335,7 +336,8 @@ export default function PostForm({
       })
       .eq("id", postId);
     if (updErr) {
-      setError("Ændringerne kunne ikke gemmes. Prøv igen.");
+      console.error("Redigering fejlede", updErr);
+      setError(`Ændringerne kunne ikke gemmes. Prøv igen. (${updErr.message})`);
       setSubmitting(false);
       return;
     }
