@@ -62,7 +62,7 @@ export default async function AdminMemberPage({ params }: { params: Promise<Para
       db.from("profiles").select("bio, experience_level, onboarded").eq("id", id).maybeSingle(),
       db
         .from("posts")
-        .select("id, body, visibility, created_at, is_share, species:species(name), images:post_images(count)")
+        .select("id, body, visibility, created_at, is_share, species:species!posts_species_id_fkey(name), images:post_images(count)")
         .eq("user_id", id)
         .order("created_at", { ascending: false })
         .limit(10),
