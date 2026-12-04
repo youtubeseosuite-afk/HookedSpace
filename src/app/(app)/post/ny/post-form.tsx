@@ -680,6 +680,21 @@ export default function PostForm({
                   ))}
                 </select>
               )}
+              {catchPlaceId && !group && (visibility !== "public" || images.length === 0) && (
+                <p className="rounded-lg bg-lure-400/20 px-3 py-2 text-xs text-deep-900">
+                  Kommer kun på stedets fangstvæg, hvis opslaget er offentligt og har et billede.
+                  {visibility !== "public" && images.length === 0
+                    ? " Vælg Offentlig og tilføj et billede."
+                    : visibility !== "public"
+                      ? " Vælg Offentlig øverst."
+                      : " Tilføj et billede."}
+                </p>
+              )}
+              {catchPlaceId && group && (
+                <p className="rounded-lg bg-lure-400/20 px-3 py-2 text-xs text-deep-900">
+                  Opslag i grupper kommer ikke på stedets fangstvæg.
+                </p>
+              )}
               <div className="grid grid-cols-2 gap-2">
                 <input
                   value={weight}
