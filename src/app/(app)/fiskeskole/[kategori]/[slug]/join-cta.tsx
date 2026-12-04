@@ -3,9 +3,31 @@
 // Artiklen er altid læselig for alle (også Google): boksen står ved siden af teksten og skjuler ikke noget.
 // data-nosnippet: Google bruger ikke boksens tekst i søgeresultatet.
 // Knapperne sender gæsten tilbage til artiklen efter login/oprettelse (?next=).
+// Kom gæsten via et invitationslink (/i/brugernavn?til=artiklen), står det øverst i boksene, hvem der har inviteret.
 
 import Link from "next/link";
 import { Camera, Trophy, Users, ShieldCheck } from "lucide-react";
+
+export type Inviter = { name: string; avatar_url: string | null };
+
+function InvitedBy({ inviter }: { inviter?: Inviter | null }) {
+  if (!inviter) return null;
+  return (
+    <p className="mb-3 flex items-center gap-2 text-[15px] text-mist-50">
+      {inviter.avatar_url ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={inviter.avatar_url} alt="" className="h-7 w-7 rounded-full object-cover" referrerPolicy="no-referrer" />
+      ) : (
+        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-reed-500 text-sm font-semibold text-white">
+          {inviter.name.charAt(0).toUpperCase()}
+        </span>
+      )}
+      <span>
+        <b>{inviter.name}</b> har inviteret dig til FiskoMan
+      </span>
+    </p>
+  );
+}
 
 const MID_HEADLINE: Record<string, string> = {
   havoerredfiskeri: "Fisker du efter havørred?",
@@ -21,11 +43,12 @@ function links(path: string) {
   return { signup: `/login?opret=1&next=${next}`, login: `/login?next=${next}` };
 }
 
-export function JoinCtaMid({ category, path }: { category: string; path: string }) {
+export function JoinCtaMid({ category, path, inviter }: { category: string; path: string; inviter?: Inviter | null }) {
   const { signup, login } = links(path);
   const grej = category === "fiskegrej";
   return (
     <aside data-nosnippet="" aria-label="Bliv medlem af FiskoMan" className="my-8 rounded-2xl bg-deep-900 p-5 text-mist-50 sm:p-6">
+      <InvitedBy inviter={inviter} />
       <p className="text-xl font-bold leading-snug">{MID_HEADLINE[category] ?? "Er du også bidt af lystfiskeri?"}</p>
       <p className="mt-2 text-[17px] leading-relaxed text-reed-300">
         {grej
@@ -51,10 +74,11 @@ const PERKS = [
   { icon: ShieldCheck, text: "Dine pladser er dine: vi fjerner GPS-data fra billeder" },
 ];
 
-export function JoinCtaEnd({ path }: { path: string }) {
+export function JoinCtaEnd({ path, inviter }: { path: string; inviter?: Inviter | null }) {
   const { signup, login } = links(path);
   return (
     <aside data-nosnippet="" aria-label="Bliv medlem af FiskoMan" className="mt-8 rounded-2xl bg-deep-900 p-5 text-mist-50 sm:p-6">
+      <InvitedBy inviter={inviter} />
       <p className="text-2xl font-bold leading-tight">Bliv en del af FiskoMan</p>
       <p className="mt-1 text-[17px] text-reed-300">Det sociale netværk for lystfiskere. Det er gratis.</p>
       <ul className="mt-4 space-y-2.5">

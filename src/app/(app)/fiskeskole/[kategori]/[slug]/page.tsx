@@ -1,11 +1,12 @@
 // src/app/(app)/fiskeskole/[kategori]/[slug]/page.tsx
-// OPDATERET (CTA-bokse til gæster: én midt i artiklen og én efter den, begge med vej tilbage til artiklen). Én artikel i Fiskeskolen: brødkrummer, forsidebillede, indholdsfortegnelse, teksten, seneste fangster af artiklens arter
+// OPDATERET (små inviter-venner-bokse til medlemmer, og gæster der kommer via et invitationslink, ser hvem der inviterede). Én artikel i Fiskeskolen: brødkrummer, forsidebillede, indholdsfortegnelse, teksten, seneste fangster af artiklens arter
 // og relaterede artikler. Opmærkning til Google: Article, BreadcrumbList og FAQPage (fra "Spørgsmål og svar").
 // Admins kan se kladder og planlagte artikler med en markering øverst. Alle andre ser kun udgivne.
 
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cookies } from "next/headers";
 import { Clock, CalendarDays, ListOrdered, Eye } from "lucide-react";
 import {
   ARTICLE_COMMENT_SELECT,
@@ -28,7 +29,8 @@ import ViewCounter from "../../view-counter";
 import ArticleActions from "./article-actions";
 import ReadTracker from "./read-tracker";
 import ArticleComments from "./article-comments";
-import { JoinCtaEnd, JoinCtaMid } from "./join-cta";
+import { JoinCtaEnd, JoinCtaMid, type Inviter } from "./join-cta";
+import { InviteArticleBox, InviteFriendsBox } from "./invite-boxes";
 
 type Params = { kategori: string; slug: string };
 
@@ -92,7 +94,23 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
   const toc = tableOfContents(a.body);
   // Gæster ser en opfordring til at blive medlem midt i artiklen (kun i udgivne artikler)
   const guestCta = !userId && live;
-  const midCta = guestCta ? midCtaHeadingIndex(a.body) : null;
+  // Medlemmer ser i stedet små bokse, hvor de kan invitere fiskevenner (kræver brugernavn til invitationslinket)
+  const memberInvite = !!userId && live && !!profile?.username;
+  const midCta = guestCta || memberInvite ? midCtaHeadingIndex(a.body) : null;
+  // Kom gæsten via et invitationslink? (cookien sættes af /i/brugernavn)
+  let inviter: Inviter | null = null;
+  if (guestCta) {
+    const ref = (await cookies()).get("fm_ref")?.value;
+    if (ref && /^[a-z0-9_]{3,20}$/.test(ref)) {
+      const { data: p } = await supabase.from("profiles").select("username, display_name, avatar_url").eq("username", ref).maybeSingle();
+      if (p) inviter = { name: p.display_name ?? p.username, avatar_url: p.avatar_url };
+    }
+  }
+  const midNode = guestCta ? (
+    <JoinCtaMid category={category.key} path={articlePath(a)} inviter={inviter} />
+  ) : memberInvite ? (
+    <InviteArticleBox username={profile!.username!} path={articlePath(a)} title={a.title} category={category.key} />
+  ) : null;
   const faq = faqFromMarkdown(a.body);
   const level = levelLabel(a.level);
   const cover = a.cover_path ? articleImageUrl(a.cover_path) : null;
@@ -182,7 +200,7 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
         <div className="mt-6">
           <ArticleBody
             markdown={a.body}
-            beforeHeading={midCta !== null ? { index: midCta, node: <JoinCtaMid category={category.key} path={articlePath(a)} /> } : undefined}
+            beforeHeading={midCta !== null && midNode ? { index: midCta, node: midNode } : undefined}
           />
         </div>
 
@@ -224,7 +242,8 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
         </div>
       )}
 
-      {guestCta && <JoinCtaEnd path={articlePath(a)} />}
+      {guestCta && <JoinCtaEnd path={articlePath(a)} inviter={inviter} />}
+      {memberInvite && <InviteFriendsBox username={profile!.username!} />}
 
       {live && (
         <div className="mt-10">
