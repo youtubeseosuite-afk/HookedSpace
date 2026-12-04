@@ -1,5 +1,5 @@
 // src/lib/digest.ts
-// NY FIL. "Ugen på FiskoMan": ugentlig nyhedsmail til dem, der har sagt ja (email_prefs.news).
+// OPDATERET (afsnit nederst om hvad man kan på FiskoMan). "Ugen på FiskoMan": ugentlig nyhedsmail til dem, der har sagt ja (email_prefs.news).
 // Indhold: ugens mest populære offentlige fangster, nye artikler fra Fiskeskolen og auktioner der slutter snart.
 // Hver mail har et personligt afmeldingslink. Ingen får den to gange inden for 6 dage (email_prefs.last_digest_at).
 
@@ -119,6 +119,30 @@ function card(href: string, image: string | null, title: string, sub: string) {
 </td></tr></table>`;
 }
 
+// Fast afsnit nederst: hvad man kan på FiskoMan, med links
+const ABOUT: [string, string, string][] = [
+  ["📸", "Del dine fangster", "Læg billeder op med art, vægt og længde, og få Knæk og bræk fra andre fiskere."],
+  ["👥", "Følg andre fiskere", "Se fangster og ture fra folk i dit område og fra dem du kender."],
+  ["🏕️", "Grupper", "Find eller start en gruppe for din forening, dit vand eller din fiskemakker-flok."],
+  ["📚", "Fiskeskolen", "Guides til teknik, grej, arter og fiskevande – skrevet til lystfiskere."],
+  ["🔨", "GrejAuktionen", "Køb og sælg brugt fiskegrej til andre lystfiskere."],
+  ["📍", "Put & Take og butikker", "Find søer, grejbutikker, foreninger og fiskeguider nær dig."],
+  ["🏆", "Badges og Flex", "Saml badges, sæt personlige rekorder og stig i Flex, når andre kan lide dine opslag."],
+];
+const ABOUT_LINKS = ["/post/ny", "/soeg", "/grupper", "/fiskeskole", "/auktioner", "/virksomheder", "/flex"];
+
+const ABOUT_HTML =
+  h2("Det kan du på FiskoMan") +
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f2f6f4;border-radius:10px;">` +
+  ABOUT.map(
+    ([icon, title, text], i) => `<tr><td valign="top" style="padding:12px 0 0 14px;width:28px;font-size:20px;line-height:22px;">${icon}</td>
+<td style="padding:12px 14px 0 10px;font-family:Arial,Helvetica,sans-serif;">
+<a href="${SITE}${ABOUT_LINKS[i]}" style="font-size:15px;line-height:20px;font-weight:bold;color:#0b2230;text-decoration:none;">${title}</a>
+<div style="font-size:14px;line-height:20px;color:#557079;padding-bottom:${i === ABOUT.length - 1 ? 14 : 0}px;">${text}</div></td></tr>`
+  ).join("") +
+  `</table>
+<p style="margin:12px 0 0 0;font-size:14px;line-height:20px;color:#557079;font-family:Arial,Helvetica,sans-serif;">Kender du nogen, der fisker? Del dit invitationslink fra menuen <b>Inviter venner</b> – så får du Flex, når de opretter sig.</p>`;
+
 export function renderDigest(c: DigestContent, firstName: string, unsubscribe: string) {
   const parts: string[] = [];
   parts.push(`Hej ${esc(firstName)}. Her er det bedste fra FiskoMan i den forgangne uge.`);
@@ -146,6 +170,7 @@ export function renderDigest(c: DigestContent, firstName: string, unsubscribe: s
     body += c.auctions.map((a) => card(a.url, a.image, esc(a.title), `${esc(a.price)} · slutter ${esc(a.ends)}`)).join("");
   }
   parts.push(body);
+  parts.push(ABOUT_HTML);
 
   return emailLayout({
     heading: "Ugen på FiskoMan",
@@ -160,6 +185,7 @@ function renderText(c: DigestContent, unsubscribe: string) {
   if (c.posts.length) lines.push("Ugens fangster:", ...c.posts.map((p) => `- ${p.author}: ${SITE}/p/${p.id}`), "");
   if (c.articles.length) lines.push("Nyt i Fiskeskolen:", ...c.articles.map((a) => `- ${a.title}: ${a.url}`), "");
   if (c.auctions.length) lines.push("Slutter snart:", ...c.auctions.map((a) => `- ${a.title} (${a.price}): ${a.url}`), "");
+  lines.push("Det kan du på FiskoMan:", ...ABOUT.map(([, t, d], i) => `- ${t}: ${d} ${SITE}${ABOUT_LINKS[i]}`), "");
   lines.push(`Afmeld nyhedsmails: ${unsubscribe}`);
   return lines.join("\n");
 }
