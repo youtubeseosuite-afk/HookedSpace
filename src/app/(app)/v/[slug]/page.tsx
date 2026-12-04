@@ -1,5 +1,5 @@
 // src/app/(app)/v/[slug]/page.tsx
-// OPDATERET (virksomhedens opslag nederst + knappen Lav opslag). Offentlig virksomhedsside: coverbillede, logo, navn, type, by, følg-knap, kontaktinfo
+// OPDATERET (fangstvæg: fangster "fanget hos" virksomheden med topliste for måneden – put & take, guider og foreninger). Offentlig virksomhedsside: coverbillede, logo, navn, type, by, følg-knap, kontaktinfo
 // (hjemmeside, telefon, mail, kort), beskrivelse, åbningstider og opslag. Kan findes på Google (med LocalBusiness-data).
 // Sider, der afventer godkendelse, kan kun ses af virksomhedens egne administratorer (og admin).
 
@@ -22,6 +22,8 @@ import {
 import { REGIONS } from "@/lib/regions";
 import GuestJoinButton from "@/components/guest-join-button";
 import BusinessFollow from "./business-follow";
+import BusinessCatches from "./business-catches";
+import { businessCatches } from "@/lib/business-catches";
 import { TrackedLink, TrackView } from "./business-tracking";
 
 type Params = { slug: string };
@@ -79,7 +81,11 @@ export default async function BusinessPage({ params }: { params: Promise<Params>
       ])
     : [{ data: null }, { data: null }];
   const isMember = !!member;
-  const { posts } = b.status === "approved" ? await getPosts({ businessId: b.id, limit: 20 }) : { posts: [] };
+  const hasCatches = b.status === "approved" && ["put_take", "guide", "forening"].includes(b.type);
+  const [{ posts }, catches] = await Promise.all([
+    b.status === "approved" ? getPosts({ businessId: b.id, limit: 20 }) : Promise.resolve({ posts: [] }),
+    hasCatches ? businessCatches(b.id) : Promise.resolve(null),
+  ]);
 
   const logo = businessImageUrl(b.logo_path);
   const cover = businessImageUrl(b.cover_path);
@@ -250,6 +256,9 @@ export default async function BusinessPage({ params }: { params: Promise<Params>
           )}
         </section>
       )}
+      {/* Fangster hos virksomheden */}
+      {catches && <BusinessCatches name={b.name} slug={b.slug!} latest={catches.latest} top={catches.top} total={catches.total} />}
+
       {/* Opslag */}
       {b.status === "approved" && (
         <section className="space-y-4">
