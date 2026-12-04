@@ -1,11 +1,11 @@
 // src/app/(app)/virksomhed/[id]/page.tsx
-// OPDATERET (flere administratorer). Kontrolpanel for én virksomhedsside: status, link til den offentlige side, statistik og redigering
+// OPDATERET (QR-skilt til søen: put & take, guider og foreninger). Kontrolpanel for én virksomhedsside: status, link til den offentlige side, statistik og redigering
 // af logo, cover og oplysninger. Kun virksomhedens administratorer kan åbne siden.
 
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ExternalLink, PlusCircle } from "lucide-react";
+import { ExternalLink, PlusCircle, QrCode } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { BUSINESS_COLUMNS, BUSINESS_STATUS_LABEL, type Business } from "@/lib/business-options";
@@ -84,6 +84,26 @@ export default async function BusinessDashboard({ params }: { params: Promise<{ 
       )}
 
       {b.status === "approved" && <BusinessStats businessId={b.id} />}
+
+      {["put_take", "guide", "forening"].includes(b.type) && (
+        <section className="flex flex-col gap-3 rounded-2xl bg-deep-900 p-4 text-mist-50 sm:flex-row sm:items-center sm:p-5">
+          <span className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-deep-800 text-lure-400 sm:flex">
+            <QrCode className="h-6 w-6" aria-hidden />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="font-semibold">QR-skilt: &quot;Fanget noget?&quot;</h2>
+            <p className="text-sm text-reed-300">
+              Print skiltet og sæt det op ved søen. Fiskerne scanner koden og deler fangsten direkte på jeres fangstvæg.
+            </p>
+          </div>
+          <Link
+            href={`/skilt/${b.id}`}
+            className="shrink-0 rounded-lg bg-lure-400 px-4 py-2.5 text-center text-sm font-bold text-deep-950 hover:bg-lure-500"
+          >
+            Lav QR-skilt
+          </Link>
+        </section>
+      )}
 
       <Members businessId={b.id} meId={me.id} members={members} />
 
