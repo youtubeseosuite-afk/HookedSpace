@@ -1,5 +1,5 @@
 // src/components/app-shell.tsx
-// OPDATERET (Inviter venner åbner en boks). Desktop: Beskeder, Notifikationer, Ny Post og profilbillede i topbjælken; Log ud nederst i sidebaren. Gæster får samme menu; punkter der kræver profil åbner opret-profil-boksen. App-rammen: smal sidebar på tablet/desktop (ikoner, tekst ved hover) og topbar med burger-menu på mobil.
+// OPDATERET (Beskeder og Notifikationer åbner bokse fra topbjælken). Desktop: Beskeder, Notifikationer, Ny Post og profilbillede i topbjælken; Log ud nederst i sidebaren. Gæster får samme menu; punkter der kræver profil åbner opret-profil-boksen. App-rammen: smal sidebar på tablet/desktop (ikoner, tekst ved hover) og topbar med burger-menu på mobil.
 
 "use client";
 
@@ -31,6 +31,7 @@ import RightRail from "@/components/right-rail";
 import { JoinPromptHost, openJoinPrompt } from "@/components/join-prompt";
 import { GuestCtaBar } from "@/components/guest-shell";
 import InviteModal from "@/components/invite-modal";
+import TopbarPanel, { type PanelKind } from "@/components/topbar-panel";
 import InstallAppButton from "@/components/install-app";
 
 // join = kræver profil: gæster får opret-profil-boksen i stedet
@@ -85,6 +86,13 @@ export default function AppShell({
   const [menuOpen, setMenuOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const closeInvite = useCallback(() => setInviteOpen(false), []);
+  const [panel, setPanel] = useState<PanelKind | null>(null);
+  const closePanel = useCallback(() => setPanel(null), []);
+  const togglePanel = (k: PanelKind) => {
+    setMenuOpen(false);
+    setPanel((p) => (p === k ? null : k));
+    if (k === "notifikationer") setUnread(0); // markeres som læst, når boksen åbnes
+  };
   const [unread, setUnread] = useState(0);
   const [unreadMsgs, setUnreadMsgs] = useState(0);
 
@@ -182,11 +190,13 @@ export default function AppShell({
   // Luk mobilmenuen når man skifter side
   useEffect(() => {
     setMenuOpen(false);
+    setPanel(null);
   }, [pathname]);
 
   return (
     <div className="min-h-dvh">
       {inviteOpen && username && <InviteModal username={username} onClose={closeInvite} />}
+      {panel && !guest && <TopbarPanel kind={panel} onClose={closePanel} />}
       {/* ---------- Mobil: topbar ---------- */}
       <header className="sticky top-0 z-40 border-b border-deep-800 bg-deep-900 text-mist-50 md:hidden">
         <div className="flex h-14 items-center justify-between px-4">
@@ -211,22 +221,26 @@ export default function AppShell({
                 >
                   <Search className="h-6 w-6" />
                 </Link>
-                <Link
-                  href="/beskeder"
+                <button
+                  type="button"
+                  onClick={() => togglePanel("beskeder")}
+                  aria-expanded={panel === "beskeder"}
                   aria-label={unreadMsgs > 0 ? `Beskeder, ${unreadMsgs} ulæste` : "Beskeder"}
-                  className="relative flex h-10 w-10 items-center justify-center rounded-lg hover:bg-deep-800"
+                  className={`relative flex h-10 w-10 items-center justify-center rounded-lg hover:bg-deep-800 ${panel === "beskeder" ? "bg-deep-800 text-lure-400" : ""}`}
                 >
                   <MessageCircle className="h-6 w-6" />
                   <Badge count={unreadMsgs} className="absolute -right-0.5 -top-0.5" />
-                </Link>
-                <Link
-                  href={NOTIFICATIONS_PATH}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => togglePanel("notifikationer")}
+                  aria-expanded={panel === "notifikationer"}
                   aria-label={unread > 0 ? `Notifikationer, ${unread} ulæste` : "Notifikationer"}
-                  className="relative flex h-10 w-10 items-center justify-center rounded-lg hover:bg-deep-800"
+                  className={`relative flex h-10 w-10 items-center justify-center rounded-lg hover:bg-deep-800 ${panel === "notifikationer" ? "bg-deep-800 text-lure-400" : ""}`}
                 >
                   <Bell className="h-6 w-6" />
                   <Badge count={unread} className="absolute -right-0.5 -top-0.5" />
-                </Link>
+                </button>
               </>
             )}
             <button
@@ -390,28 +404,32 @@ export default function AppShell({
             <PlusCircle className="h-4 w-4" aria-hidden />
             Ny Post
           </Link>
-          <Link
-            href="/beskeder"
+          <button
+            type="button"
+            onClick={() => togglePanel("beskeder")}
             title="Beskeder"
+            aria-expanded={panel === "beskeder"}
             aria-label={unreadMsgs > 0 ? `Beskeder, ${unreadMsgs} ulæste` : "Beskeder"}
             className={`relative flex h-10 w-10 items-center justify-center rounded-full ${
-              isActive("/beskeder") ? "bg-deep-900 text-lure-400" : "text-deep-900 hover:bg-mist-100"
+              panel === "beskeder" || isActive("/beskeder") ? "bg-deep-900 text-lure-400" : "text-deep-900 hover:bg-mist-100"
             }`}
           >
             <MessageCircle className="h-6 w-6" aria-hidden />
             <Badge count={unreadMsgs} className="absolute -right-0.5 -top-0.5" />
-          </Link>
-          <Link
-            href={NOTIFICATIONS_PATH}
+          </button>
+          <button
+            type="button"
+            onClick={() => togglePanel("notifikationer")}
             title="Notifikationer"
+            aria-expanded={panel === "notifikationer"}
             aria-label={unread > 0 ? `Notifikationer, ${unread} ulæste` : "Notifikationer"}
             className={`relative flex h-10 w-10 items-center justify-center rounded-full ${
-              isActive(NOTIFICATIONS_PATH) ? "bg-deep-900 text-lure-400" : "text-deep-900 hover:bg-mist-100"
+              panel === "notifikationer" || isActive(NOTIFICATIONS_PATH) ? "bg-deep-900 text-lure-400" : "text-deep-900 hover:bg-mist-100"
             }`}
           >
             <Bell className="h-6 w-6" aria-hidden />
             <Badge count={unread} className="absolute -right-0.5 -top-0.5" />
-          </Link>
+          </button>
           <Link
             href={`/u/${username}`}
             title="Min profil"
