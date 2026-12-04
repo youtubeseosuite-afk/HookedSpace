@@ -1,5 +1,5 @@
 // src/lib/article-options.ts
-// OPDATERET (kommentarfelter). Fiskeskolen: de 5 kategorier, niveauer, adresser og hjælpefunktioner. Bruges både i browseren og på serveren.
+// OPDATERET (ny kategori: Fiskegrej). Fiskeskolen: de 6 kategorier, niveauer, adresser og hjælpefunktioner. Bruges både i browseren og på serveren.
 
 export const ARTICLE_CATEGORIES = [
   {
@@ -26,6 +26,11 @@ export const ARTICLE_CATEGORIES = [
     key: "havfiskeri",
     label: "Havfiskeri",
     description: "Torsk, hornfisk, makrel og fladfisk fra mole, strand og båd.",
+  },
+  {
+    key: "fiskegrej",
+    label: "Fiskegrej",
+    description: "Stænger, hjul, line, waders og udstyr: sådan vælger du det rigtige grej.",
   },
 ] as const;
 

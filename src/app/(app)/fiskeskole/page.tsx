@@ -1,5 +1,5 @@
 // src/app/(app)/fiskeskole/page.tsx
-// NY FIL. Fiskeskolen: forsiden med de 5 kategorier og de nyeste artikler. Kan ses af alle, også gæster.
+// NY FIL. Fiskeskolen: forsiden med de 6 kategorier og de nyeste artikler. Kan ses af alle, også gæster.
 
 import type { Metadata } from "next";
 import Link from "next/link";
