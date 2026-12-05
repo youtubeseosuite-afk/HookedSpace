@@ -17,6 +17,7 @@ import {
   Menu,
   X,
   Bell,
+  Settings,
   LifeBuoy,
   Gavel,
   Waves,
@@ -181,7 +182,6 @@ export default function AppShell({
           badge: unread,
         },
         { href: "/grupper", label: "Grupper", icon: Users },
-        { href: "/auktioner", label: "GrejAuktionen", icon: Gavel },
         { href: "/virksomheder?type=put_take", label: "Put & Take", icon: Waves },
         { href: "/virksomheder?type=guide", label: "Fiskeguider", icon: Compass },
         { href: "/virksomheder?type=grejbutik", label: "Grejbutikker", icon: Store },
@@ -190,7 +190,6 @@ export default function AppShell({
         { href: "/vejr", label: "Fiskevejr", icon: CloudSun },
         { href: "/inviter", label: "Inviter venner", icon: UserPlus },
         { href: `/u/${username}`, label: "Min profil", icon: User },
-        { href: "/support", label: "Support", icon: LifeBuoy },
       ];
 
   // Desktop-sidebaren: Beskeder og Notifikationer ligger i topbjælken i stedet (gæster beholder Beskeder som "opret profil"-knap)
@@ -234,6 +233,13 @@ export default function AppShell({
                 >
                   <Search className="h-6 w-6" />
                 </Link>
+                <Link
+                  href="/auktioner"
+                  aria-label="GrejAuktionen"
+                  className={`flex h-10 w-10 items-center justify-center rounded-lg hover:bg-deep-800 ${isActive("/auktioner") ? "text-lure-400" : ""}`}
+                >
+                  <Gavel className="h-6 w-6" />
+                </Link>
                 <button
                   type="button"
                   onClick={() => togglePanel("beskeder")}
@@ -254,6 +260,13 @@ export default function AppShell({
                   <Bell className="h-6 w-6" />
                   <Badge count={unread} className="absolute -right-0.5 -top-0.5" />
                 </button>
+                <Link
+                  href="/indstillinger"
+                  aria-label="Indstillinger"
+                  className={`flex h-10 w-10 items-center justify-center rounded-lg hover:bg-deep-800 ${isActive("/indstillinger") ? "text-lure-400" : ""}`}
+                >
+                  <Settings className="h-6 w-6" />
+                </Link>
               </>
             )}
             <button
@@ -417,6 +430,16 @@ export default function AppShell({
             <PlusCircle className="h-4 w-4" aria-hidden />
             Ny Post
           </Link>
+          <Link
+            href="/auktioner"
+            title="GrejAuktionen"
+            aria-label="GrejAuktionen"
+            className={`flex h-10 w-10 items-center justify-center rounded-full ${
+              isActive("/auktioner") ? "bg-deep-900 text-lure-400" : "text-deep-900 hover:bg-mist-100"
+            }`}
+          >
+            <Gavel className="h-6 w-6" aria-hidden />
+          </Link>
           <button
             type="button"
             onClick={() => togglePanel("beskeder")}
@@ -443,6 +466,16 @@ export default function AppShell({
             <Bell className="h-6 w-6" aria-hidden />
             <Badge count={unread} className="absolute -right-0.5 -top-0.5" />
           </button>
+          <Link
+            href="/indstillinger"
+            title="Indstillinger"
+            aria-label="Indstillinger"
+            className={`flex h-10 w-10 items-center justify-center rounded-full ${
+              isActive("/indstillinger") ? "bg-deep-900 text-lure-400" : "text-deep-900 hover:bg-mist-100"
+            }`}
+          >
+            <Settings className="h-6 w-6" aria-hidden />
+          </Link>
           <Link
             href={`/u/${username}`}
             title="Min profil"
