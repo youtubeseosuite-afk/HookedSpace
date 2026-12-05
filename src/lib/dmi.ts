@@ -1,0 +1,121 @@
+// src/lib/dmi.ts
+// NY FIL. Henter vejr- og havprognoser fra DMI's frie data (Forecast EDR API, ingen nøgle, licens CC BY 4.0).
+//   * HARMONIE (harmonie_dini_sf): luft, vind, vindstød, lufttryk, nedbør og skydække – ca. 2,5 døgn frem.
+//   * DKSS (stormflodsmodellen): vandstand, strøm og vandtemperatur – 5 døgn frem.
+// Svarene gemmes i Next's datacache i en time, så DMI kun spørges én gang i timen pr. plads.
+// DMI kan være langsom, så alle kald har en tidsgrænse, og siden viser det, der kom, hvis et kald fejler.
+
+import type { SeaModel } from "@/lib/fishing-spots";
+
+const BASE = "https://opendataapi.dmi.dk/v1/forecastedr/collections";
+const REVALIDATE = 3600;
+const TIMEOUT = 25_000;
+
+export type WeatherHour = {
+  time: string; // ISO (UTC)
+  airTemp: number | null; // °C
+  windSpeed: number | null; // m/s
+  windGust: number | null; // m/s
+  windDir: number | null; // grader, hvor vinden kommer FRA
+  pressure: number | null; // hPa
+  precip: number | null; // mm i timen
+  cloud: number | null; // 0-1
+};
+
+export type SeaHour = {
+  time: string;
+  waterLevel: number | null; // cm i forhold til middelvandstand
+  waterTemp: number | null; // °C
+  currentSpeed: number | null; // cm/s
+  currentDir: number | null; // grader, hvor strømmen løber HEN
+};
+
+type Feature = { properties: Record<string, number | string | null> };
+
+async function edr(collection: string, lon: number, lat: number, params: string[]) {
+  const url =
+    `${BASE}/${collection}/position?coords=POINT(${lon.toFixed(3)}%20${lat.toFixed(3)})` +
+    `&crs=crs84&parameter-name=${params.join(",")}&f=GeoJSON`;
+  try {
+    const res = await fetch(url, { next: { revalidate: REVALIDATE }, signal: AbortSignal.timeout(TIMEOUT) });
+    if (!res.ok) return null;
+    const json = (await res.json()) as { features?: Feature[] };
+    return json.features ?? null;
+  } catch (e) {
+    console.error("DMI", collection, e instanceof Error ? e.message : e);
+    return null;
+  }
+}
+
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+const round = (v: number | null, d = 1) => (v === null ? null : Math.round(v * 10 ** d) / 10 ** d);
+
+export async function getWeather(lat: number, lon: number): Promise<WeatherHour[] | null> {
+  const features = await edr("harmonie_dini_sf", lon, lat, [
+    "temperature-2m",
+    "wind-speed-10m",
+    "wind-dir-10m",
+    "gust-wind-speed-10m",
+    "pressure-sealevel",
+    "total-precipitation",
+    "fraction-of-cloud-cover",
+  ]);
+  if (!features?.length) return null;
+
+  let prevAcc: number | null = null;
+  return features.map((f) => {
+    const p = f.properties;
+    const k = num(p["temperature-2m"]);
+    const pa = num(p["pressure-sealevel"]);
+    // total-precipitation er samlet nedbør siden kørslens start: timens nedbør er forskellen
+    const acc = num(p["total-precipitation"]);
+    let precip: number | null = null;
+    if (acc !== null) {
+      precip = prevAcc === null ? 0 : Math.max(0, acc - prevAcc);
+      prevAcc = acc;
+    }
+    return {
+      time: String(p.step),
+      airTemp: round(k === null ? null : k - 273.15),
+      windSpeed: round(num(p["wind-speed-10m"])),
+      windGust: round(num(p["gust-wind-speed-10m"])),
+      windDir: round(num(p["wind-dir-10m"]), 0),
+      pressure: round(pa === null ? null : pa / 100, 0),
+      precip: round(precip),
+      cloud: num(p["fraction-of-cloud-cover"]),
+    };
+  });
+}
+
+export async function getSea(lat: number, lon: number, models: SeaModel[]): Promise<{ model: SeaModel; hours: SeaHour[] } | null> {
+  for (const model of models) {
+    const features = await edr(model, lon, lat, ["sea-mean-deviation", "water-temperature", "current-u", "current-v"]);
+    if (!features?.length) continue;
+    // Ligger punktet på land i modellen, er alle værdier tomme: prøv næste model
+    if (!features.some((f) => num(f.properties["water-temperature"]) !== null)) continue;
+
+    const hours = features.map((f) => {
+      const p = f.properties;
+      const u = num(p["current-u"]);
+      const v = num(p["current-v"]);
+      const level = num(p["sea-mean-deviation"]);
+      const speed = u !== null && v !== null ? Math.sqrt(u * u + v * v) * 100 : null;
+      const dir = u !== null && v !== null ? ((Math.atan2(u, v) * 180) / Math.PI + 360) % 360 : null;
+      return {
+        time: String(p.step),
+        waterLevel: round(level === null ? null : level * 100, 0),
+        waterTemp: round(num(p["water-temperature"])),
+        currentSpeed: round(speed, 0),
+        currentDir: round(dir, 0),
+      };
+    });
+    return { model, hours };
+  }
+  return null;
+}
+
+const DIRS = ["N", "NNØ", "NØ", "ØNØ", "Ø", "ØSØ", "SØ", "SSØ", "S", "SSV", "SV", "VSV", "V", "VNV", "NV", "NNV"];
+export function compass(deg: number | null) {
+  if (deg === null) return "";
+  return DIRS[Math.round((((deg % 360) + 360) % 360) / 22.5) % 16];
+}

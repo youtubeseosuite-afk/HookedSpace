@@ -21,6 +21,7 @@ import {
   Gavel,
   Building2,
   GraduationCap,
+  CloudSun,
   LogIn,
   UserPlus,
   type LucideIcon,
@@ -160,6 +161,7 @@ export default function AppShell({
         { href: "/auktioner", label: "GrejAuktionen", icon: Gavel },
         { href: "/virksomheder", label: "Virksomheder", icon: Building2 },
         { href: "/fiskeskole", label: "Fiskeskolen", icon: GraduationCap },
+        { href: "/vejr", label: "Fiskevejr", icon: CloudSun },
         { href: "/support", label: "Support", icon: LifeBuoy },
       ]
     : [
@@ -176,6 +178,7 @@ export default function AppShell({
         { href: "/auktioner", label: "GrejAuktionen", icon: Gavel },
         { href: "/virksomheder", label: "Virksomheder", icon: Building2 },
         { href: "/fiskeskole", label: "Fiskeskolen", icon: GraduationCap },
+        { href: "/vejr", label: "Fiskevejr", icon: CloudSun },
         { href: "/inviter", label: "Inviter venner", icon: UserPlus },
         { href: `/u/${username}`, label: "Min profil", icon: User },
         { href: "/support", label: "Support", icon: LifeBuoy },
