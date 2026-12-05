@@ -19,7 +19,6 @@ import {
   Bell,
   LifeBuoy,
   Gavel,
-  Building2,
   MapPinned,
   GraduationCap,
   CloudSun,
