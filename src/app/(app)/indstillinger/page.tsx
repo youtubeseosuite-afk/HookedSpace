@@ -86,6 +86,16 @@ export default async function IndstillingerPage() {
       </section>
 
       <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-mist-100 sm:p-6">
+        <h2 className="mb-1 font-semibold text-deep-900">Har du en virksomhed?</h2>
+        <p className="mb-3 text-sm text-deep-700">
+          Put & take, fiskeguide, grejbutik eller forening: opret en gratis side under Fiskesteder.
+        </p>
+        <Link href="/erhverv" className="inline-block rounded-lg bg-mist-100 px-4 py-2 text-sm font-semibold text-deep-900 hover:bg-mist-50">
+          Læs om virksomhedssider
+        </Link>
+      </section>
+
+      <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-mist-100 sm:p-6">
         <h2 className="mb-3 font-semibold text-deep-900">Konto</h2>
         <form action="/auth/signout" method="post">
           <button type="submit" className="rounded-lg bg-mist-100 px-4 py-2 text-sm font-semibold text-deep-900 hover:bg-mist-50">

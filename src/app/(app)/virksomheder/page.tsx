@@ -19,7 +19,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   const what = t ? t.plural : "Put & Take, grejbutikker, foreninger og fiskeguider";
   const where = r ? ` i ${r.label}` : "";
   return {
-    title: `${what}${where}`,
+    title: t || r ? `${what}${where}` : "Fiskesteder: put & take, guider og grejbutikker",
     description: `Find ${what.toLowerCase()}${where} på FiskoMan – med adresse, åbningstider, kontakt og opslag.`,
     alternates: { canonical: "/virksomheder" },
     robots: { index: !sp.q, follow: true },
@@ -74,8 +74,8 @@ export default async function BusinessesPage({ searchParams }: { searchParams: P
   return (
     <main className="mx-auto max-w-3xl space-y-4 px-4 py-6 sm:py-8">
       <div>
-        <h1 className="text-2xl font-bold text-deep-900">Virksomheder</h1>
-        <p className="text-sm text-deep-700">Put & Take-søer, grejbutikker, foreninger og fiskeguider på FiskoMan.</p>
+        <h1 className="text-2xl font-bold text-deep-900">Fiskesteder</h1>
+        <p className="text-sm text-deep-700">Find put & take-søer, fiskeguider, grejbutikker og fiskeriforeninger nær dig.</p>
       </div>
 
       {/* Filtre */}
@@ -132,7 +132,7 @@ export default async function BusinessesPage({ searchParams }: { searchParams: P
       {rows.length === 0 ? (
         <div className="rounded-2xl bg-white p-8 text-center shadow-sm ring-1 ring-mist-100">
           <Building2 className="mx-auto h-10 w-10 text-reed-500" aria-hidden />
-          <p className="mt-3 font-semibold text-deep-900">Ingen virksomheder her endnu</p>
+          <p className="mt-3 font-semibold text-deep-900">Ingen fiskesteder her endnu</p>
           <p className="mt-1 text-sm text-deep-700">Kender du en sø eller butik, der burde være med? Send dem linket herunder.</p>
         </div>
       ) : (
