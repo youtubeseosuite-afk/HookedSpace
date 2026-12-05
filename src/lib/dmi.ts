@@ -9,7 +9,7 @@ import type { SeaModel } from "@/lib/fishing-spots";
 
 const BASE = "https://opendataapi.dmi.dk/v1/forecastedr/collections";
 const REVALIDATE = 3600;
-const TIMEOUT = 25_000;
+const TIMEOUT = 20_000;
 
 export type WeatherHour = {
   time: string; // ISO (UTC)
@@ -36,15 +36,19 @@ async function edr(collection: string, lon: number, lat: number, params: string[
   const url =
     `${BASE}/${collection}/position?coords=POINT(${lon.toFixed(3)}%20${lat.toFixed(3)})` +
     `&crs=crs84&parameter-name=${params.join(",")}&f=GeoJSON`;
-  try {
-    const res = await fetch(url, { next: { revalidate: REVALIDATE }, signal: AbortSignal.timeout(TIMEOUT) });
-    if (!res.ok) return null;
-    const json = (await res.json()) as { features?: Feature[] };
-    return json.features ?? null;
-  } catch (e) {
-    console.error("DMI", collection, e instanceof Error ? e.message : e);
-    return null;
+  // To forsøg: DMI svarer af og til ikke første gang. 4xx (fx en afvist parameter) prøves ikke igen.
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const res = await fetch(url, { next: { revalidate: REVALIDATE }, signal: AbortSignal.timeout(TIMEOUT) });
+      if (res.status >= 400 && res.status < 500) return null;
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = (await res.json()) as { features?: Feature[] };
+      return json.features ?? null;
+    } catch (e) {
+      console.error("DMI", collection, `forsøg ${attempt}`, e instanceof Error ? e.message : e);
+    }
   }
+  return null;
 }
 
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);

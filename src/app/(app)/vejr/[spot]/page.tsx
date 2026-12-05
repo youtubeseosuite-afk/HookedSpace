@@ -39,7 +39,8 @@ const fmtWeekdayShort = new Intl.DateTimeFormat("da-DK", { timeZone: TZ, weekday
 const dayKeyFmt = new Intl.DateTimeFormat("sv-SE", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" });
 const dayKey = (d: Date) => dayKeyFmt.format(d); // YYYY-MM-DD i dansk tid
 
-const v = (n: number | null | undefined, unit = "", d = 0) => (n === null || n === undefined ? "–" : `${n.toFixed(d).replace(".", ",")}${unit}`);
+const v = (n: number | null | undefined, unit = "", d = 0) =>
+  n === null || n === undefined ? "–" : `${n.toFixed(d).replace(".", ",").replace(/^-(0(,0+)?)$/, "$1")}${unit}`;
 const signed = (n: number | null | undefined, unit = "") => (n === null || n === undefined ? "–" : `${n > 0 ? "+" : ""}${n}${unit}`);
 
 function moonName(phase: number) {
