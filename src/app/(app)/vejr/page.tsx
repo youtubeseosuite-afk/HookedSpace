@@ -6,6 +6,7 @@ import Link from "next/link";
 import { CloudSun, ChevronRight } from "lucide-react";
 import { FISHING_SPOTS, SPOT_REGIONS } from "@/lib/fishing-spots";
 import NearestSpotButton from "./nearest-spot-button";
+import SpotMap from "./spot-map";
 
 const DESCRIPTION =
   "Fiskevejr for danske kyster og fjorde: vandstand, strøm, vandtemperatur, vind, lufttryk, sol og måne. Prognoser fra DMI, opdateret hver time.";
@@ -30,6 +31,8 @@ export default function VejrPage() {
           <NearestSpotButton spots={FISHING_SPOTS.map(({ slug, lat, lon }) => ({ slug, lat, lon }))} />
         </div>
       </header>
+
+      <SpotMap spots={FISHING_SPOTS.map(({ slug, name, lat, lon }) => ({ slug, name, lat, lon }))} />
 
       {SPOT_REGIONS.map((region) => {
         const spots = FISHING_SPOTS.filter((s) => s.region === region);
