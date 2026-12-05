@@ -96,10 +96,14 @@ export async function getWeather(lat: number, lon: number): Promise<WeatherHour[
 }
 
 export async function getSea(lat: number, lon: number, models: SeaModel[]): Promise<{ model: SeaModel; hours: SeaHour[] } | null> {
-  for (const model of models) {
-    const features = await edr(model, lon, lat, ["sea-mean-deviation", "water-temperature", "current-u", "current-v"]);
+  // Først punktet selv i hver model. Ligger det på land i modellen, prøves 4 punkter lidt længere ude (kun første model).
+  const tries: [SeaModel, number, number][] = models.map((m) => [m, lat, lon]);
+  for (const [dLat, dLon] of [[0, 0.08], [0, -0.08], [0.05, 0], [-0.05, 0]]) tries.push([models[0], lat + dLat, lon + dLon]);
+
+  for (const [model, la, lo] of tries) {
+    const features = await edr(model, lo, la, ["sea-mean-deviation", "water-temperature", "current-u", "current-v"]);
     if (!features?.length) continue;
-    // Ligger punktet på land i modellen, er alle værdier tomme: prøv næste model
+    // Ligger punktet på land i modellen, er alle værdier tomme: prøv næste
     if (!features.some((f) => num(f.properties["water-temperature"]) !== null)) continue;
 
     const hours = features.map((f) => {
