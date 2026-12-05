@@ -89,9 +89,25 @@ export default async function AdminNewBusinessPage({ searchParams }: { searchPar
           <label htmlFor="description" className={label}>Beskrivelse</label>
           <textarea id="description" name="description" rows={5} maxLength={3000} className={input} />
         </div>
+        <fieldset className="space-y-3 rounded-xl bg-mist-50 p-4">
+          <legend className="px-1 text-sm font-semibold text-deep-900">Login til virksomheden (valgfrit)</legend>
+          <p className="text-xs text-deep-700">
+            Virksomheden bliver ejer af siden og logger ind med mail og adgangskode. Findes mailen allerede som bruger, bliver den bruger ejer, og adgangskoden ændres ikke.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="owner_email" className={label}>Deres mail</label>
+              <input id="owner_email" name="owner_email" type="email" maxLength={120} autoComplete="off" className={input} />
+            </div>
+            <div>
+              <label htmlFor="owner_password" className={label}>Adgangskode (min. 8 tegn)</label>
+              <input id="owner_password" name="owner_password" type="text" minLength={8} autoComplete="new-password" className={input} />
+            </div>
+          </div>
+        </fieldset>
         <label className="flex items-center gap-2 text-sm text-deep-900">
           <input type="checkbox" name="owner" defaultChecked className="h-4 w-4 accent-deep-900" />
-          Gør mig til ejer, så jeg kan tilføje logo og billeder på siden
+          Gør også mig til administrator af siden, så jeg kan tilføje logo og billeder
         </label>
         <button type="submit" className="rounded-lg bg-deep-900 px-4 py-2.5 text-sm font-bold text-mist-50 hover:bg-deep-800">
           Opret og godkend

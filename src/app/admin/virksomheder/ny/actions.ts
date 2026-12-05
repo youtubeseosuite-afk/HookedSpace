@@ -1,6 +1,6 @@
 // src/app/admin/virksomheder/ny/actions.ts
 // NY FIL. Admin opretter en virksomhedsside direkte: den bliver godkendt med det samme.
-// Valgfrit: admin bliver ejer, så logo, forside og tekster kan rettes på siden bagefter.
+// Valgfrit: et login til virksomheden (mail + adgangskode) som ejer, og/eller admin som medejer, så logo og billeder kan rettes.
 
 "use server";
 
@@ -40,7 +40,28 @@ export async function createBusinessAsAdmin(fd: FormData) {
   if (data.region && !REGIONS.some((r) => r.key === data.region)) data.region = null;
   if (data.cvr && !/^\d{8}$/.test(data.cvr)) fail("CVR skal være 8 cifre (eller tomt).");
 
+  const ownerEmail = clean(fd.get("owner_email"), 120)?.toLowerCase() ?? null;
+  const ownerPassword = String(fd.get("owner_password") ?? "");
+  if (ownerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ownerEmail)) fail("Ejerens mail ser forkert ud.");
+
   const db = createAdminClient();
+
+  // Login til virksomheden: find brugeren på mailen, ellers opret den med adgangskoden
+  let ownerId: string | null = null;
+  if (ownerEmail) {
+    for (let page = 1; page <= 20 && !ownerId; page++) {
+      const { data: list } = await db.auth.admin.listUsers({ page, perPage: 1000 });
+      ownerId = list?.users.find((u) => u.email?.toLowerCase() === ownerEmail)?.id ?? null;
+      if (!list || list.users.length < 1000) break;
+    }
+    if (!ownerId) {
+      if (ownerPassword.length < 8) fail("Adgangskoden skal være mindst 8 tegn.");
+      const { data: u, error: uErr } = await db.auth.admin.createUser({ email: ownerEmail, password: ownerPassword, email_confirm: true });
+      if (uErr || !u.user) fail(`Login kunne ikke oprettes: ${uErr?.message ?? "ukendt fejl"}`);
+      ownerId = u.user!.id;
+    }
+  }
+
   const { data: created, error } = await db.from("businesses").insert(data).select("id, slug").single();
   if (error || !created) fail(`Kunne ikke oprette: ${error?.message ?? "ukendt fejl"}`);
 
@@ -50,8 +71,13 @@ export async function createBusinessAsAdmin(fd: FormData) {
     .update({ status: "approved", approved_at: new Date().toISOString(), approved_by: me.id })
     .eq("id", created!.id);
 
-  if (fd.get("owner") === "on") {
-    await db.from("business_members").insert({ business_id: created!.id, user_id: me.id, role: "owner" });
+  const members = [
+    ...(ownerId ? [{ business_id: created!.id, user_id: ownerId, role: "owner" }] : []),
+    ...(fd.get("owner") === "on" && ownerId !== me.id ? [{ business_id: created!.id, user_id: me.id, role: ownerId ? "admin" : "owner" }] : []),
+  ];
+  if (members.length) {
+    const { error: mErr } = await db.from("business_members").insert(members);
+    if (mErr) fail(`Siden er oprettet, men ejeren kunne ikke tilknyttes: ${mErr.message}`);
   }
 
   revalidatePath("/virksomheder");
