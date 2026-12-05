@@ -16,6 +16,7 @@ const ASK: Record<string, string> = {
   havfiskeri: "Kender du en, der fisker i saltvand?",
   fluefiskeri: "Kender du en, der fisker med flue?",
   fiskegrej: "Kender du en, der skal købe grej?",
+  fiskerejser: "Kender du en, der skal på fisketur i udlandet?",
 };
 
 const BONUS = "Du får 10 Flex, når vennen opretter sig via dit link og laver sit første opslag.";

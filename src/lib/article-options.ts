@@ -32,6 +32,11 @@ export const ARTICLE_CATEGORIES = [
     label: "Fiskegrej",
     description: "Stænger, hjul, line, waders og udstyr: sådan vælger du det rigtige grej.",
   },
+  {
+    key: "fiskerejser",
+    label: "Fiskerejser",
+    description: "Fiskeri i Norge, Sverige, Tyskland og resten af Europa: regler, destinationer og planlægning.",
+  },
 ] as const;
 
 export type ArticleCategory = (typeof ARTICLE_CATEGORIES)[number]["key"];

@@ -36,6 +36,7 @@ const MID_HEADLINE: Record<string, string> = {
   havfiskeri: "Fisker du i saltvand?",
   fluefiskeri: "Fisker du med flue?",
   fiskegrej: "Vil du se, hvad andre fanger med?",
+  fiskerejser: "Skal du på fisketur i udlandet?",
 };
 
 function links(path: string) {
