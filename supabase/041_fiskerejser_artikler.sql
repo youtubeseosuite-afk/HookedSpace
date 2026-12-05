@@ -1,15 +1,21 @@
 -- supabase/041_fiskerejser_artikler.sql
--- NY FIL. 8 artikler i den nye kategori Fiskerejser (kræver SQL 040 og PR'en med kategorien).
---   Udgives med det samme: pillar (fiskerejser-guide), Norge-regler, Geddefiskeri i Sverige, Rügen.
+-- NY FIL (opdateret med fuld SEO). 8 artikler i kategorien Fiskerejser (kræver SQL 040 og 022).
+--   Udgives med det samme: pillar (fiskerejser-guide), Norge-regler, Geddefiskeri i Sverige, Gedder på Rügen.
 --   Planlagt kl. 7 dansk tid: Ebro 12/1, Island 15/1, Pakkeliste 19/1, Havfiskeri i Norge 22/1 2027.
--- Artiklerne har ingen coverbilleder endnu: tilføj dem i admin under Fiskeskolen.
--- Findes en artikel med samme adresse allerede, springes den over. Kør hele filen én gang i Supabase → SQL Editor.
+-- Har du allerede kørt den første udgave, opdateres artiklerne (tekst, fokusord, SEO-felter, alt-tekst),
+-- og Rügen-artiklen flyttes til den nye adresse gedder-paa-rugen. Udgivelsestid og status røres ikke.
+-- Coverbilleder tilføjes bagefter i admin. Kør hele filen i Supabase → SQL Editor.
+
+-- Rügen-artiklen har fået ny adresse (fokusordet skal stå i adressen)
+update public.articles set slug = 'gedder-paa-rugen'
+where slug = 'ruegen-boddengedder'
+  and not exists (select 1 from public.articles where slug = 'gedder-paa-rugen');
 
 insert into public.articles
-  (slug, category, title, teaser, body, tags, level, is_pillar, status, published_at, seo_title, seo_description, author_id)
+  (slug, category, title, teaser, body, tags, level, is_pillar, status, published_at, seo_title, seo_description, focus_keyword, cover_alt, author_id)
 values
   ('fiskerejser-guide', 'fiskerejser', 'Fiskerejser i Europa – guide til din første fiskerejse', 'Norge, Sverige, Rügen, Ebro eller Island? Her er overblikket over de bedste rejsemål for danske lystfiskere, og hvad du skal vide om fiskekort, regler og planlægning.',
-   $md$En fisketur i udlandet er noget af det bedste, du kan give dig selv som lystfisker. Nye arter, nye landskaber og fisk, du ikke finder hjemme. Men der er også mere at holde styr på: fiskekort, regler, hvad du må tage med hjem, og hvordan grejet kommer sikkert frem.
+   $md$Fiskerejser er noget af det bedste, du kan give dig selv som lystfisker. Nye arter, nye landskaber og fisk, du ikke finder hjemme. Men der er også mere at holde styr på: fiskekort, regler, hvad du må tage med hjem, og hvordan grejet kommer sikkert frem.
 
 Denne guide giver dig overblikket. Vi gennemgår de mest populære rejsemål for danske lystfiskere, hvad du skal vide før du tager af sted, og hvordan du planlægger turen, så tiden går med at fiske.
 
@@ -19,7 +25,7 @@ Denne guide giver dig overblikket. Vi gennemgår de mest populære rejsemål for
 > - Reglerne for at tage fisk med hjem er strammet mange steder. Planlæg efter at nyde fisken på turen.
 > - Fiskekort og regler er forskellige fra land til land og ofte fra sø til sø. Tjek altid før du fisker.
 
-## Hvorfor tage på fisketur i udlandet?
+## Hvorfor tage på fiskerejser i udlandet?
 
 Danmark har godt fiskeri, men nogle oplevelser kræver, at man rejser. Torsk og sej i store mængder fra båd i Norge. Gedder over en meter i de svenske skærgårde. Maller på over to meter i Spanien. Laks i de klare elve på Island.
 
@@ -49,7 +55,7 @@ Boddenerne omkring Rügen er lave, brakke kystvande, hvor gedderne vokser hurtig
 
 Reglerne er strammet for at beskytte gedderne. Du må kun tage én gedde med pr. dag, og den skal være mindst 60 cm. Du skal også have et tysk fiskebevis og et kystfiskekort.
 
-Læs alt om det i [Rügen – guide til boddengedder og de nye regler](/fiskeskole/fiskerejser/ruegen-boddengedder).
+Læs alt om det i [Gedder på Rügen – guide til boddenfiskeri og de nye regler](/fiskeskole/fiskerejser/gedder-paa-rugen).
 
 ### Ebro i Spanien: maller og karper
 
@@ -103,6 +109,37 @@ Prisen svinger meget. En forlænget weekend i et svensk sommerhus med fiskekort 
 > [!tip]
 > Rejs flere sammen. Hytte, båd og guide bliver langt billigere pr. person, når I er fire eller seks.
 
+### Sådan sparer du penge
+
+- **Rejs uden for højsæsonen.** Tidligt forår og sent efterår er ofte billigere, og fiskeriet kan være lige så godt.
+- **Kør i stedet for at flyve.** Til Sverige, Norge og Tyskland er bilen ofte billigst, og du kan have alt grejet med.
+- **Book i god tid.** De bedste hytter og guider bliver booket et år frem. Er du tidligt ude, får du også de bedste priser.
+- **Tag madpakken med.** I Norge og på Island er det dyrt at spise ude. Et godt køleskab i hytten sparer mange penge.
+
+## Fiskerejser med børn
+
+En fiskerejse kan være en fantastisk familieferie, hvis du planlægger efter børnene. Vælg et sted, hvor der er fisk tæt på land, og hvor det ikke kræver lange dage i båden. Makrelfiskeri fra en mole i Norge om sommeren eller aborrefiskeri fra en bro ved en svensk sø er perfekt for børn.
+
+Gode råd til turen med børn:
+
+- Hold dagene korte, og hav snacks og varmt tøj med.
+- Giv børnene deres egen stang og opgaver i båden.
+- Husk flydevest i børnestørrelse.
+- Vælg et sted med andre aktiviteter, så der er noget at lave, når fisken ikke bider.
+
+Skal barnet have sin egen stang, så læs vores guide til [fiskestang til børn](/fiskeskole/fiskegrej/fiskestang-til-boern).
+
+## Bæredygtige fiskerejser
+
+Flere af de populære rejsemål har fået strammere regler, fordi bestandene er under pres. Laksen er i tilbagegang i store dele af Nordatlanten, gedderne ved Rügen er blevet færre og mindre, og hellefisken i Nordnorge er så hårdt fisket, at myndighederne har grebet ind.
+
+Som lystfisker kan du gøre en forskel:
+
+- **Genudsæt de store fisk.** De store hunfisk lægger flest æg og er grundlaget for fiskeriet i fremtiden.
+- **Tag kun det med, du spiser.** Der er ingen grund til at fylde fryseren.
+- **Brug skånsomme kroge.** Enkeltkroge uden modhager gør genudsætning lettere.
+- **Følg reglerne.** De er der for at sikre, at der også er fisk næste gang, du kommer.
+
 ## Del din fangst på FiskoMan
 
 Når du kommer hjem, så del dine fangster og oplevelser med andre lystfiskere på FiskoMan. Det hjælper andre med at finde de gode steder, og du kan se, hvad andre har fanget samme sted.
@@ -111,19 +148,41 @@ Når du kommer hjem, så del dine fangster og oplevelser med andre lystfiskere p
 
 - [Fiskeri i Norge – nye regler og eksportkvote](/fiskeskole/fiskerejser/fiskeri-i-norge-regler)
 - [Geddefiskeri i Sverige – de bedste områder og fiskekort](/fiskeskole/fiskerejser/geddefiskeri-i-sverige)
-- [Rügen – guide til boddengedder og de nye regler](/fiskeskole/fiskerejser/ruegen-boddengedder)
+- [Gedder på Rügen – guide til boddenfiskeri og de nye regler](/fiskeskole/fiskerejser/gedder-paa-rugen)
 
-Flere artikler om Ebro, Island, havfiskeri i Norge og en pakkeliste til fiskerejsen kommer i januar.$md$,
+Flere artikler om Ebro, Island, havfiskeri i Norge og en pakkeliste til fiskerejsen kommer i januar.
+
+## Ofte stillede spørgsmål
+
+### Gælder det danske fisketegn i udlandet?
+
+Nej. Det danske fisketegn gælder kun i Danmark. I udlandet skal du følge landets egne regler. I Norge og Sverige kan du fiske gratis med stang i havet, mens du i Tyskland skal have et fiskebevis og i Spanien en fiskelicens.
+
+### Hvad er det bedste rejsemål til en første fiskerejse?
+
+Sverige er det nemmeste første rejsemål for de fleste danskere. Det er tæt på, du kan fiske gratis langs kysten og i de store søer, og geddefiskeriet er i verdensklasse. Vil du havfiske, er Sydnorge et godt sted at starte.
+
+### Må jeg tage fisk med hjem fra en fiskerejse?
+
+Det afhænger af landet. I Norge må du i 2026 tage højst 15 kg fisk med ud pr. person, og fra 2027 kun 10 kg, og fisken skal være fanget via en registreret turistfiskevirksomhed. Andre steder sætter fangstbegrænsningerne grænsen.
+
+### Hvornår er den bedste tid til en fiskerejse?
+
+Det afhænger af arten. Gedder bider bedst forår og efterår, den store torsk i Nordnorge fanges om vinteren og foråret, og laks på Island fiskes fra juni til september.$md$,
    array['fiskerejse','norge','sverige','rügen','ebro','island']::text[], 'begynder', true, 'published', null,
-   'Fiskerejser i Europa: Guide til din første fiskerejse', 'De bedste fiskerejser i Europa for danske lystfiskere: Norge, Sverige, Rügen, Ebro og Island. Fiskekort, regler, priser og planlægning.',
+   'Fiskerejser i Europa: Guide til din første fiskerejse', 'De bedste fiskerejser i Europa for danske lystfiskere: Norge, Sverige, Rügen, Ebro og Island. Fiskekort, regler, priser og planlægning.', 'fiskerejser', 'Lystfisker i en lille båd på en norsk fjord ved solopgang med stejle fjelde i baggrunden',
    (select id from public.profiles where username = 'mickogilvie'))
-on conflict (slug) do nothing;
+on conflict (slug) do update set
+  category = excluded.category, title = excluded.title, teaser = excluded.teaser, body = excluded.body,
+  tags = excluded.tags, level = excluded.level, is_pillar = excluded.is_pillar,
+  seo_title = excluded.seo_title, seo_description = excluded.seo_description,
+  focus_keyword = excluded.focus_keyword, cover_alt = coalesce(public.articles.cover_alt, excluded.cover_alt);
 
 insert into public.articles
-  (slug, category, title, teaser, body, tags, level, is_pillar, status, published_at, seo_title, seo_description, author_id)
+  (slug, category, title, teaser, body, tags, level, is_pillar, status, published_at, seo_title, seo_description, focus_keyword, cover_alt, author_id)
 values
   ('fiskeri-i-norge-regler', 'fiskerejser', 'Fiskeri i Norge – nye regler og eksportkvote', 'Fra 2026 må du højst tage 15 kg fisk med ud af Norge, og fra 2027 kun 10 kg. Her er de nye regler, og hvad du skal vide før turen.',
-   $md$Norge er stadig det mest populære rejsemål for danske havfiskere. Men reglerne er ændret, og mange tager af sted med forventninger fra dengang, man kom hjem med en fuld fryser. Fra 2026 er der nye regler for, hvor meget fisk du må tage med ud af landet, og fra 2027 bliver kvoten mindre.
+   $md$Fiskeri i Norge er stadig det mest populære rejsemål for danske havfiskere. Men reglerne er ændret, og mange tager af sted med forventninger fra dengang, man kom hjem med en fuld fryser. Fra 2026 er der nye regler for, hvor meget fisk du må tage med ud af landet, og fra 2027 bliver kvoten mindre.
 
 Her er det, du skal vide, før du kører nordpå.
 
@@ -134,7 +193,7 @@ Her er det, du skal vide, før du kører nordpå.
 > - Kun fisk fanget via en registreret turistfiskevirksomhed tæller med.
 > - Kvoten gælder kun personer over 12 år.
 
-## Du må fiske gratis i havet
+## Fiskeri i Norge: du må fiske gratis i havet
 
 Havet i Norge er åbent for alle. Du skal ikke have fiskekort eller betale afgift for at fiske i saltvand. Men som turist uden fast bopæl i Norge må du kun bruge håndredskaber. Det betyder fiskestang, pilk og håndline. Net, line med mange kroge og teiner er ikke tilladt for turister.
 
@@ -202,17 +261,39 @@ Laksefiskeriet i de norske elve er under pres, og flere elve har lukket eller st
 
 Læs vores [guide til fiskerejser i Europa](/fiskeskole/fiskerejser/fiskerejser-guide), og bliv klogere på havfiskeri i vores [guide til havfiskeri](/fiskeskole/havfiskeri/havfiskeri-guide).
 
-Reglerne i denne artikel er gældende pr. december 2026. Tjek altid de nyeste regler hos Tolletaten og Fiskeridirektoratet, før du rejser.$md$,
+Reglerne i denne artikel er gældende pr. december 2026. Tjek altid de nyeste regler hos Tolletaten og Fiskeridirektoratet, før du rejser.
+
+## Ofte stillede spørgsmål
+
+### Hvor meget fisk må jeg tage med hjem fra Norge?
+
+I 2026 må du tage højst 15 kg fisk eller fiskeprodukter med ud af Norge pr. person over 12 år, højst to gange om året. Fra 1. januar 2027 bliver kvoten sat ned til 10 kg.
+
+### Skal jeg have fiskekort til at fiske i Norge?
+
+Nej, ikke i havet. Fiskeri i saltvand er gratis, men som turist må du kun bruge håndredskaber som stang, pilk og håndline. I søer og elve skal du købe fiskekort, og til laks skal du også betale den statslige fiskeafgift.
+
+### Må jeg tage fisk med hjem, hvis jeg bor i en privat hytte?
+
+Kun fisk fanget i regi af en registreret turistfiskevirksomhed kan tages med under kvoten. Bor du i en hytte, der ikke er registreret, kan du ikke regne med at tage saltvandsfisk med hjem. Spørg udlejeren, før du bestiller.
+
+### Tæller børn med i eksportkvoten?
+
+Nej. Kvoten gælder kun personer over 12 år. Yngre børn har ikke deres egen kvote.$md$,
    array['norge','eksportkvote','regler','havfiskeri']::text[], 'begynder', false, 'published', null,
-   'Fiskeri i Norge 2026: Nye regler og eksportkvote', 'Nye regler for turistfiskeri i Norge: 15 kg fisk i 2026, 10 kg fra 2027, 12-årsgrænse og krav om registreret fiskecamp. Det skal du vide.',
+   'Fiskeri i Norge 2026: Nye regler og eksportkvote', 'Nye regler for turistfiskeri i Norge: 15 kg fisk i 2026, 10 kg fra 2027, 12-årsgrænse og krav om registreret fiskecamp. Det skal du vide.', 'fiskeri i norge', 'Torsk og sej på et rensebord ved en norsk fiskecamp med både i baggrunden',
    (select id from public.profiles where username = 'mickogilvie'))
-on conflict (slug) do nothing;
+on conflict (slug) do update set
+  category = excluded.category, title = excluded.title, teaser = excluded.teaser, body = excluded.body,
+  tags = excluded.tags, level = excluded.level, is_pillar = excluded.is_pillar,
+  seo_title = excluded.seo_title, seo_description = excluded.seo_description,
+  focus_keyword = excluded.focus_keyword, cover_alt = coalesce(public.articles.cover_alt, excluded.cover_alt);
 
 insert into public.articles
-  (slug, category, title, teaser, body, tags, level, is_pillar, status, published_at, seo_title, seo_description, author_id)
+  (slug, category, title, teaser, body, tags, level, is_pillar, status, published_at, seo_title, seo_description, focus_keyword, cover_alt, author_id)
 values
   ('geddefiskeri-i-sverige', 'fiskerejser', 'Geddefiskeri i Sverige – de bedste områder og fiskekort', 'Sverige har noget af Europas bedste geddefiskeri lige over Øresund. Her er de bedste områder, hvornår du skal tage af sted, og reglerne for fiskekort og fangst.',
-   $md$Sverige er et af de bedste lande i verden at fange gedder i, og det ligger lige over Øresund. Tusindvis af søer, en lang kyst med skærgårde og masser af vand, hvor gedderne har plads til at blive store. For danske geddefiskere er Sverige det oplagte første rejsemål.
+   $md$Geddefiskeri i Sverige er noget af det bedste i verden, og det ligger lige over Øresund. Tusindvis af søer, en lang kyst med skærgårde og masser af vand, hvor gedderne har plads til at blive store. For danske geddefiskere er Sverige det oplagte første rejsemål.
 
 Her får du overblikket over de bedste områder, hvornår du skal tage af sted, og hvordan reglerne for fiskekort og fangst hænger sammen.
 
@@ -249,7 +330,7 @@ Reglerne skal beskytte de store hunner, som lægger flest æg. I efteråret 2026
 
 Om foråret er mange kystområder fredet, mens gedderne gyder. Fredningerne er forskellige fra område til område, så find reglerne for det sted, du skal fiske.
 
-## De bedste områder til gedder
+## De bedste områder til geddefiskeri i Sverige
 
 ### Skærgården ved Västervik
 
@@ -289,17 +370,39 @@ Det grej, du bruger hjemme, fungerer også i Sverige. På åbent vand og langs k
 
 Læs vores [guide til fiskerejser i Europa](/fiskeskole/fiskerejser/fiskerejser-guide), og bliv bedre til gedderne med vores [guide til geddefiskeri](/fiskeskole/geddefiskeri/geddefiskeri-guide).
 
-Reglerne i denne artikel er gældende pr. december 2026. Tjek altid de nyeste regler hos Havs- och vattenmyndigheten og den lokale länsstyrelse, før du rejser.$md$,
+Reglerne i denne artikel er gældende pr. december 2026. Tjek altid de nyeste regler hos Havs- och vattenmyndigheten og den lokale länsstyrelse, før du rejser.
+
+## Ofte stillede spørgsmål
+
+### Skal jeg have fiskekort til geddefiskeri i Sverige?
+
+Ikke langs kysten og i de fem store søer Vänern, Vättern, Mälaren, Hjälmaren og Storsjön. Her må du fiske gratis med håndredskaber som spinnestang. I alle andre søer og vandløb skal du købe et fiskekort.
+
+### Hvor mange gedder må jeg tage med?
+
+På Østersøkysten syd for Västerbotten må du højst beholde tre gedder og sandarter tilsammen pr. dag, og kun gedder mellem 40 og 75 cm. I søerne står reglerne på fiskekortet.
+
+### Hvornår er den bedste tid til geddefiskeri i Sverige?
+
+Efteråret er for mange den bedste tid, fordi gedderne æder kraftigt og de store fisk er aktive. Foråret kan også være fantastisk, men mange kystområder er fredet i gydetiden.
+
+### Hvor er det bedste geddefiskeri i Sverige?
+
+Skærgården ved Västervik, Blekinge, Stockholms skærgård og Vänern er blandt de mest kendte områder. Søerne i Småland giver også godt fiskeri med færre lystfiskere.$md$,
    array['sverige','gedde','fiskekort','fiskerejse']::text[], 'begynder', false, 'published', null,
-   'Geddefiskeri i Sverige: Bedste områder og fiskekort', 'Guide til geddefiskeri i Sverige: gratis fiskeri langs kysten, fiskekort, regler for gedder på østkysten og de bedste områder.',
+   'Geddefiskeri i Sverige: Bedste områder og fiskekort', 'Guide til geddefiskeri i Sverige: gratis fiskeri langs kysten, fiskekort, regler for gedder på østkysten og de bedste områder.', 'geddefiskeri i sverige', 'Lystfisker holder en stor gedde over vandet i en svensk skærgård',
    (select id from public.profiles where username = 'mickogilvie'))
-on conflict (slug) do nothing;
+on conflict (slug) do update set
+  category = excluded.category, title = excluded.title, teaser = excluded.teaser, body = excluded.body,
+  tags = excluded.tags, level = excluded.level, is_pillar = excluded.is_pillar,
+  seo_title = excluded.seo_title, seo_description = excluded.seo_description,
+  focus_keyword = excluded.focus_keyword, cover_alt = coalesce(public.articles.cover_alt, excluded.cover_alt);
 
 insert into public.articles
-  (slug, category, title, teaser, body, tags, level, is_pillar, status, published_at, seo_title, seo_description, author_id)
+  (slug, category, title, teaser, body, tags, level, is_pillar, status, published_at, seo_title, seo_description, focus_keyword, cover_alt, author_id)
 values
-  ('ruegen-boddengedder', 'fiskerejser', 'Rügen – guide til boddengedder og de nye regler', 'Boddenerne omkring Rügen er kendt for store gedder. Her er de nye regler, fiskebevis og kystfiskekort, og hvornår du skal tage af sted.',
-   $md$Boddenerne omkring Rügen er kendt af geddefiskere i hele Europa. Det er lave, brakke kystvande mellem øen og fastlandet, hvor gedderne vokser hurtigt og bliver store. Og turen fra Danmark er kort: Færgen fra Gedser til Rostock, og så er du der på et par timer.
+  ('gedder-paa-rugen', 'fiskerejser', 'Gedder på Rügen – guide til boddenfiskeri og de nye regler', 'Gedder på Rügen er kendt i hele Europa. Her er de nye regler, fiskebevis og kystfiskekort, og hvornår du skal tage af sted.',
+   $md$Gedder på Rügen er kendt af geddefiskere i hele Europa. Det er lave, brakke kystvande mellem øen og fastlandet, hvor gedderne vokser hurtigt og bliver store. Og turen fra Danmark er kort: Færgen fra Gedser til Rostock, og så er du der på et par timer.
 
 Men reglerne er blevet strammere, og du skal have styr på papirerne, før du sætter båden i vandet. Her er det, du skal vide.
 
@@ -332,7 +435,7 @@ Begge dele kan købes online hos delstaten, før du tager af sted, så du kan ha
 > [!tip]
 > Køb turistfiskebeviset og kystfiskekortet hjemmefra. Så slipper du for at lede efter et salgssted den første morgen.
 
-## De nye regler for gedder
+## De nye regler for gedder på Rügen
 
 Fangsterne af gedder i boddenerne er faldet de seneste år, og fiskene er blevet mindre. Forskere fra det tyske institut IGB har undersøgt bestanden, og på baggrund af det har delstaten strammet reglerne. Over 50.000 lystfiskere fisker efter boddengedder hvert år, så presset på bestanden er stort.
 
@@ -374,17 +477,39 @@ Brug altid et kraftigt forfang, og hav et stort fangstnet og en lang krogløser 
 
 Læs vores [guide til fiskerejser i Europa](/fiskeskole/fiskerejser/fiskerejser-guide), og bliv bedre til gedderne med vores [guide til geddefiskeri](/fiskeskole/geddefiskeri/geddefiskeri-guide).
 
-Reglerne i denne artikel er gældende pr. december 2026. Tjek altid de nyeste regler hos LALLF Mecklenburg-Vorpommern, før du rejser.$md$,
+Reglerne i denne artikel er gældende pr. december 2026. Tjek altid de nyeste regler hos LALLF Mecklenburg-Vorpommern, før du rejser.
+
+## Ofte stillede spørgsmål
+
+### Hvad skal jeg bruge for at fiske gedder på Rügen?
+
+Du skal have et tysk fiskebevis. Som turist kan du købe et tidsbegrænset turistfiskebevis uden prøve. Derudover skal du have et kystfiskekort (Angelerlaubnis für Küstengewässer) for at fiske i boddenerne.
+
+### Hvor mange gedder må jeg tage med?
+
+Du må højst tage én gedde med pr. dag, og den skal være mindst 60 cm. Gedderne er fredet fra 1. marts til 30. april.
+
+### Hvornår er det bedste tidspunkt at fiske gedder på Rügen?
+
+Efteråret fra oktober til jul er højsæson. Gedderne æder kraftigt og er i topform, og de store fisk er aktive.
+
+### Hvor lang tid tager det at køre til Rügen?
+
+Med færgen fra Gedser til Rostock og derefter bil er du på Rügen på få timer. Det gør Rügen til et af de nemmeste udenlandske geddemål for danskere.$md$,
    array['rügen','tyskland','gedde','bodden']::text[], 'oevet', false, 'published', null,
-   'Rügen gedder: Guide til boddenfiskeri og nye regler', 'Geddefiskeri i boddenerne ved Rügen: mindstemål 60 cm, én gedde pr. dag, fredning marts-april, turistfiskebevis og kystfiskekort.',
+   'Gedder på Rügen: Guide til boddenfiskeri og nye regler', 'Gedder på Rügen: guide til boddenfiskeri med mindstemål 60 cm, én gedde pr. dag, fredning marts-april, turistfiskebevis og kystfiskekort.', 'gedder på rügen', 'Geddefiskere i båd på en lavvandet bodden ved Rügen med siv langs kysten',
    (select id from public.profiles where username = 'mickogilvie'))
-on conflict (slug) do nothing;
+on conflict (slug) do update set
+  category = excluded.category, title = excluded.title, teaser = excluded.teaser, body = excluded.body,
+  tags = excluded.tags, level = excluded.level, is_pillar = excluded.is_pillar,
+  seo_title = excluded.seo_title, seo_description = excluded.seo_description,
+  focus_keyword = excluded.focus_keyword, cover_alt = coalesce(public.articles.cover_alt, excluded.cover_alt);
 
 insert into public.articles
-  (slug, category, title, teaser, body, tags, level, is_pillar, status, published_at, seo_title, seo_description, author_id)
+  (slug, category, title, teaser, body, tags, level, is_pillar, status, published_at, seo_title, seo_description, focus_keyword, cover_alt, author_id)
 values
   ('mallefiskeri-i-ebro', 'fiskerejser', 'Mallefiskeri i Ebro for begyndere', 'Ebro i Spanien er stedet for maller på over to meter. Her er guiden til din første tur med licens, regler, sæson og grej.',
-   $md$Har du drømt om at kroge en fisk på over to meter, er floden Ebro i Spanien stedet. Ebro er en af Europas mest kendte floder for maller, og hvert år rejser tusindvis af lystfiskere fra hele kontinentet til det lille område omkring byerne Mequinenza og Caspe for at prøve kræfter med dem.
+   $md$Har du drømt om at kroge en fisk på over to meter, er mallefiskeri i Ebro i Spanien stedet. Ebro er en af Europas mest kendte floder for maller, og hvert år rejser tusindvis af lystfiskere fra hele kontinentet til det lille område omkring byerne Mequinenza og Caspe for at prøve kræfter med dem.
 
 Her får du en guide til din første tur, med det vigtigste om licens, regler, sæson og grej.
 
@@ -442,7 +567,7 @@ Mallerne kan fanges hele året, men nogle perioder er bedre end andre:
 - **Efterår (september til november):** For mange den bedste tid. Solen er ikke så hård, og der er stadig meget liv i floden.
 - **Vinter:** Roligere fiskeri, men mallerne kan stadig fanges, og der er færre mennesker.
 
-## Grej til maller
+## Grej til mallefiskeri i Ebro
 
 En malle på over to meter er en af de stærkeste fisk, du kan kroge i ferskvand. Grejet skal kunne holde til det.
 
@@ -462,17 +587,39 @@ Den nemmeste vej er at flyve til Barcelona eller Reus og leje en bil. Derfra er 
 
 Læs vores [guide til fiskerejser i Europa](/fiskeskole/fiskerejser/fiskerejser-guide) for flere rejsemål og gode råd til planlægningen.
 
-Reglerne i denne artikel er gældende pr. december 2026. Tjek altid de nyeste regler hos Aragoniens regering og din guide, før du rejser.$md$,
+Reglerne i denne artikel er gældende pr. december 2026. Tjek altid de nyeste regler hos Aragoniens regering og din guide, før du rejser.
+
+## Ofte stillede spørgsmål
+
+### Hvad koster en fiskelicens til Ebro?
+
+Du køber Aragoniens fiskelicens online hos INAGA. Prisen er lav sammenlignet med resten af turen. Fisker du fra båd, kan der være ekstra tilladelser, som din guide eller campen kan hjælpe med.
+
+### Må jeg genudsætte maller i Ebro?
+
+Reglerne for 2026 tillader frivillig genudsætning i hovedløbet og i reservoirerne ved Mequinenza og Riba-Roja, men regionen arbejder på at ændre reglerne efter en dom fra Spaniens højesteret. Tjek de gældende regler før turen.
+
+### Hvornår er den bedste tid til mallefiskeri i Ebro?
+
+Foråret fra marts til maj og efteråret fra september til november er de bedste perioder. Om sommeren er det meget varmt, og fiskeriet er bedst tidligt og sent på dagen.
+
+### Hvor stor bliver en malle i Ebro?
+
+Fangster over to meter er ikke sjældne, og der er landet maller på langt over 2,30 meter.$md$,
    array['ebro','spanien','malle','fiskerejse']::text[], 'begynder', false, 'published', '2027-01-12T06:00:00Z'::timestamptz,
-   'Mallefiskeri i Ebro: Guide til begyndere', 'Sådan fisker du efter maller i Ebro: Mequinenza og Riba-Roja, fiskelicens, regler for agn og genudsætning, sæson og grej.',
+   'Mallefiskeri i Ebro: Guide til begyndere', 'Mallefiskeri i Ebro for begyndere: Mequinenza og Riba-Roja, fiskelicens, regler for agn og genudsætning, sæson og grej til turen.', 'mallefiskeri i ebro', 'Lystfisker med en stor malle ved bredden af floden Ebro i Spanien',
    (select id from public.profiles where username = 'mickogilvie'))
-on conflict (slug) do nothing;
+on conflict (slug) do update set
+  category = excluded.category, title = excluded.title, teaser = excluded.teaser, body = excluded.body,
+  tags = excluded.tags, level = excluded.level, is_pillar = excluded.is_pillar,
+  seo_title = excluded.seo_title, seo_description = excluded.seo_description,
+  focus_keyword = excluded.focus_keyword, cover_alt = coalesce(public.articles.cover_alt, excluded.cover_alt);
 
 insert into public.articles
-  (slug, category, title, teaser, body, tags, level, is_pillar, status, published_at, seo_title, seo_description, author_id)
+  (slug, category, title, teaser, body, tags, level, is_pillar, status, published_at, seo_title, seo_description, focus_keyword, cover_alt, author_id)
 values
   ('laksefiskeri-i-island', 'fiskerejser', 'Laksefiskeri i Island – hvad koster det?', 'Laksefiskeri på Island er en drøm for mange, men hvad koster det? Her er priser, sæson, regler for desinficering af grej og gode råd til booking.',
-   $md$Laksefiskeri på Island står højt på ønskelisten hos mange fluefiskere. Klare elve, vild natur, lyse nætter og laks, der kommer frisk ind fra havet. Men det er også et af de dyreste fiskerejsemål i verden, og der er en del at vide, før du bestiller.
+   $md$Laksefiskeri i Island står højt på ønskelisten hos mange fluefiskere. Klare elve, vild natur, lyse nætter og laks, der kommer frisk ind fra havet. Men det er også et af de dyreste fiskerejsemål i verden, og der er en del at vide, før du bestiller.
 
 Her får du overblikket over priser, sæson, regler og det, du skal huske med grejet.
 
@@ -483,7 +630,7 @@ Her får du overblikket over priser, sæson, regler og det, du skal huske med gr
 > - Brugt fiskegrej og waders skal desinficeres, før du må fiske med dem.
 > - Book i god tid. De bedste uger bliver udsolgt tidligt.
 
-## Hvad koster laksefiskeri på Island?
+## Hvad koster laksefiskeri i Island?
 
 Prisen er det første, de fleste spørger om, og svaret er: Det kommer an på elven. En dag på en islandsk lakseelv koster fra omkring 350 euro og op til 2.000 euro pr. person. De mest kendte elve i højsæsonen sælges ofte i pakker på flere dage med lodge, mad og guide, og her kan en uge løbe op i et beløb, der svarer til en brugt bil.
 
@@ -545,14 +692,36 @@ Fiskeriet på de bedste elve bookes ofte et år eller mere frem i tiden, og de b
 
 Læs vores [guide til fiskerejser i Europa](/fiskeskole/fiskerejser/fiskerejser-guide) for flere rejsemål og gode råd til planlægningen.
 
-Reglerne i denne artikel er gældende pr. december 2026. Tjek altid de nyeste regler hos de islandske myndigheder (MAST), før du rejser.$md$,
+Reglerne i denne artikel er gældende pr. december 2026. Tjek altid de nyeste regler hos de islandske myndigheder (MAST), før du rejser.
+
+## Ofte stillede spørgsmål
+
+### Hvad koster en dag med laksefiskeri i Island?
+
+En dag på en islandsk lakseelv koster fra omkring 350 euro og op til 2.000 euro pr. person, afhængigt af elven og tidspunktet i sæsonen. De bedste elve sælges ofte i pakker med lodge og guide.
+
+### Hvornår er sæsonen for laksefiskeri i Island?
+
+Sæsonen åbner i starten af juni og slutter for de fleste elve i september. Enkelte elve holder åbent ind i oktober. Juli er højsæson.
+
+### Skal mit fiskegrej desinficeres?
+
+Ja. Brugt fiskegrej og waders skal desinficeres, før du må fiske med det på Island. Det kan gøres hos en dyrlæge hjemmefra, som udsteder en attest, eller ved ankomsten i Keflavík for egen regning. Nyt, ubrugt grej er undtaget.
+
+### Må jeg fiske med spinner i Island?
+
+Mange lakseelve er forbeholdt fluefiskeri. Reglerne er forskellige fra elv til elv, så tjek reglerne for den elv, du skal fiske.$md$,
    array['island','laks','fluefiskeri','fiskerejse']::text[], 'oevet', false, 'published', '2027-01-15T06:00:00Z'::timestamptz,
-   'Laksefiskeri i Island: Priser, sæson og regler', 'Hvad koster laksefiskeri på Island? Priser pr. dag, sæsonen fra juni til september, krav om desinficeret grej og råd om booking.',
+   'Laksefiskeri i Island: Priser, sæson og regler', 'Hvad koster laksefiskeri på Island? Priser pr. dag, sæsonen fra juni til september, krav om desinficeret grej og råd om booking.', 'laksefiskeri i island', 'Fluefisker kaster med tohåndsstang i en klar islandsk lakseelv',
    (select id from public.profiles where username = 'mickogilvie'))
-on conflict (slug) do nothing;
+on conflict (slug) do update set
+  category = excluded.category, title = excluded.title, teaser = excluded.teaser, body = excluded.body,
+  tags = excluded.tags, level = excluded.level, is_pillar = excluded.is_pillar,
+  seo_title = excluded.seo_title, seo_description = excluded.seo_description,
+  focus_keyword = excluded.focus_keyword, cover_alt = coalesce(public.articles.cover_alt, excluded.cover_alt);
 
 insert into public.articles
-  (slug, category, title, teaser, body, tags, level, is_pillar, status, published_at, seo_title, seo_description, author_id)
+  (slug, category, title, teaser, body, tags, level, is_pillar, status, published_at, seo_title, seo_description, focus_keyword, cover_alt, author_id)
 values
   ('pakkeliste-til-fiskerejsen', 'fiskerejser', 'Pakkeliste til fiskerejsen', 'Glem ikke fangstnettet derhjemme. Her er vores pakkeliste til fiskerejsen med papirer, grej, tøj og udstyr til båden.',
    $md$Der er ikke noget værre end at stå ved vandet og opdage, at fangstnettet ligger derhjemme. På en fiskerejse kan du ikke bare køre hjem efter det, og i udlandet er det ikke sikkert, at der er en grejbutik i nærheden.
@@ -577,7 +746,7 @@ Her er vores pakkeliste til fiskerejsen. Brug den som tjekliste, og tilpas den e
 - **Desinfektionsattest** til grejet, hvis du skal til Island.
 - **Kopi af reglerne** for det område, du fisker i: mindstemål, fredningstider og fangstbegrænsninger.
 
-## Fiskegrej
+## Pakkeliste til fiskerejsen: fiskegrej
 
 - **Stænger i et stangrør.** Tag en ekstra stang med, hvis der er plads. En knækket stang skal ikke ødelægge turen.
 - **Hjul med ekstra spoler,** så du hurtigt kan skifte line.
@@ -634,17 +803,35 @@ Når du kommer hjem, så del fangsterne på FiskoMan. Det hjælper andre lystfis
 
 ## Mere om fiskerejser
 
-Læs vores [guide til fiskerejser i Europa](/fiskeskole/fiskerejser/fiskerejser-guide) for rejsemål og gode råd til planlægningen, og find det rigtige grej i vores [guide til fiskegrej](/fiskeskole/fiskegrej/fiskegrej-guide).$md$,
+Læs vores [guide til fiskerejser i Europa](/fiskeskole/fiskerejser/fiskerejser-guide) for rejsemål og gode råd til planlægningen, og find det rigtige grej i vores [guide til fiskegrej](/fiskeskole/fiskegrej/fiskegrej-guide).
+
+## Ofte stillede spørgsmål
+
+### Hvad må jeg ikke glemme på fiskerejsen?
+
+Fiskekort og fiskebevis, pas, rejseforsikring, målebånd, krogløser og flydevest, hvis du skal i båd. Det er de ting, der er sværest at skaffe på stedet.
+
+### Må jeg have fiskegrej med i flyet?
+
+Ja, men knive, kroge og redskaber skal i den indcheckede bagage. Tjek flyselskabets regler for stangrør og ekstra bagage, før du bestiller.
+
+### Hvilket tøj skal jeg have med på fisketur?
+
+Klæd dig på i lag med uld inderst, fleece i midten og et vind- og vandtæt yderlag. Husk hue, handsker og ekstra sokker, også om sommeren på havet.$md$,
    array['pakkeliste','fiskerejse','grej']::text[], 'begynder', false, 'published', '2027-01-19T06:00:00Z'::timestamptz,
-   'Pakkeliste til fiskerejsen: Det skal du huske', 'Komplet pakkeliste til din fiskerejse: fiskekort og papirer, fiskegrej, tøj i lag, sikkerhed i båden og gode råd, når du flyver.',
+   'Pakkeliste til fiskerejsen: Det skal du huske', 'Pakkeliste til fiskerejsen: fiskekort og papirer, fiskegrej, tøj i lag, sikkerhed i båden og gode råd, når du flyver med grejet.', 'pakkeliste til fiskerejsen', 'Fiskegrej pakket klar til rejsen med stangrør, hjul, flydevest og regntøj',
    (select id from public.profiles where username = 'mickogilvie'))
-on conflict (slug) do nothing;
+on conflict (slug) do update set
+  category = excluded.category, title = excluded.title, teaser = excluded.teaser, body = excluded.body,
+  tags = excluded.tags, level = excluded.level, is_pillar = excluded.is_pillar,
+  seo_title = excluded.seo_title, seo_description = excluded.seo_description,
+  focus_keyword = excluded.focus_keyword, cover_alt = coalesce(public.articles.cover_alt, excluded.cover_alt);
 
 insert into public.articles
-  (slug, category, title, teaser, body, tags, level, is_pillar, status, published_at, seo_title, seo_description, author_id)
+  (slug, category, title, teaser, body, tags, level, is_pillar, status, published_at, seo_title, seo_description, focus_keyword, cover_alt, author_id)
 values
   ('havfiskeri-i-norge', 'fiskerejser', 'Havfiskeri i Norge – torsk, sej og hellefisk fra båd', 'Torsk, sej og hellefisk i dybt vand tæt på land. Her er guiden til havfiskeri i Norge: hvor, hvornår, hvordan, og regler du skal kende.',
-   $md$Havfiskeri fra båd i Norge er for mange danske lystfiskere den ultimative fisketur. Dybt vand tæt på land, store stimer af torsk og sej, og chancen for en hellefisk, der kan veje mere end dig selv. Her får du en guide til, hvor du skal tage hen, hvornår, og hvordan du fisker.
+   $md$Havfiskeri i Norge fra båd er for mange danske lystfiskere den ultimative fisketur. Dybt vand tæt på land, store stimer af torsk og sej, og chancen for en hellefisk, der kan veje mere end dig selv. Her får du en guide til, hvor du skal tage hen, hvornår, og hvordan du fisker.
 
 > [!fakta]
 > **Kort fortalt**
@@ -661,7 +848,7 @@ values
 - **Makrel:** Om sommeren i store stimer tæt på land. Sjov fisk for børn og begyndere.
 - **Hellefisk (kveite):** Drømmefisken for mange. Den kan blive over 100 kg, men bestanden er under pres, og der er strenge regler. Læs mere nedenfor.
 
-## Hvor skal du tage hen?
+## Hvor er det bedste havfiskeri i Norge?
 
 ### Syd- og Vestnorge
 
@@ -725,8 +912,30 @@ Vejret langs den norske kyst kan skifte på minutter, og vandet er koldt hele å
 
 ## Mere om fiskerejser og havfiskeri
 
-Læs vores [guide til fiskerejser i Europa](/fiskeskole/fiskerejser/fiskerejser-guide), find det rette grej i vores [guide til havfiskeri](/fiskeskole/havfiskeri/havfiskeri-guide), og husk [pakkelisten til fiskerejsen](/fiskeskole/fiskerejser/pakkeliste-til-fiskerejsen).$md$,
+Læs vores [guide til fiskerejser i Europa](/fiskeskole/fiskerejser/fiskerejser-guide), find det rette grej i vores [guide til havfiskeri](/fiskeskole/havfiskeri/havfiskeri-guide), og husk [pakkelisten til fiskerejsen](/fiskeskole/fiskerejser/pakkeliste-til-fiskerejsen).
+
+## Ofte stillede spørgsmål
+
+### Skal jeg have fiskekort til havfiskeri i Norge?
+
+Nej. Fiskeri i havet er gratis, men som turist må du kun bruge håndredskaber som stang, pilk og håndline.
+
+### Hvor er det bedste havfiskeri i Norge?
+
+Nordnorge med Lofoten, Vesterålen og Senja har de største fisk. Syd- og Vestnorge er nemmere at nå fra Danmark og har godt fiskeri efter torsk, sej, lange og makrel.
+
+### Hvornår er skreitiden i Lofoten?
+
+Skreitiden er fra januar til april, hvor den store torsk vandrer til Lofoten for at gyde. Det er her, de største torsk fanges.
+
+### Må jeg fange hellefisk i Norge?
+
+Ja, men hellefisken er fredet nord for 62. breddegrad om vinteren og foråret, i 2026 frem til 20. april. Mange lystfiskere vælger at genudsætte alle hellefisk, især de store hunner.$md$,
    array['norge','havfiskeri','torsk','hellefisk']::text[], 'begynder', false, 'published', '2027-01-22T06:00:00Z'::timestamptz,
-   'Havfiskeri i Norge: Torsk, sej og hellefisk fra båd', 'Guide til havfiskeri i Norge fra båd: de bedste områder, skreitiden, pilk og gummifisk, regler for hellefisk og sikkerhed på havet.',
+   'Havfiskeri i Norge: Torsk, sej og hellefisk fra båd', 'Guide til havfiskeri i Norge fra båd: de bedste områder, skreitiden, pilk og gummifisk, regler for hellefisk og sikkerhed på havet.', 'havfiskeri i norge', 'Lystfisker holder en stor torsk i en båd ud for Lofoten',
    (select id from public.profiles where username = 'mickogilvie'))
-on conflict (slug) do nothing;
+on conflict (slug) do update set
+  category = excluded.category, title = excluded.title, teaser = excluded.teaser, body = excluded.body,
+  tags = excluded.tags, level = excluded.level, is_pillar = excluded.is_pillar,
+  seo_title = excluded.seo_title, seo_description = excluded.seo_description,
+  focus_keyword = excluded.focus_keyword, cover_alt = coalesce(public.articles.cover_alt, excluded.cover_alt);
