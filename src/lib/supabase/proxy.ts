@@ -1,11 +1,11 @@
 // src/lib/supabase/proxy.ts
-// OPDATERET (/api/afmeld og /api/cron er offentlige; de tjekker selv token/nøgle). Holder login-sessionen frisk ved hver forespørgsel og sender ikke-loggede brugere til /login.
+// OPDATERET (IndexNow-nøglefilen er offentlig; /api/afmeld og /api/cron er offentlige, de tjekker selv token/nøgle). Holder login-sessionen frisk ved hver forespørgsel og sender ikke-loggede brugere til /login.
 
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 // Sider man kan se uden at være logget ind
-const PUBLIC_PATHS = ["/", "/login", "/auth", "/privatliv", "/p", "/bortvist", "/faq", "/regler", "/feed", "/u", "/g", "/auktioner", "/fiskeskole", "/grupper", "/flex", "/sitemap.xml", "/robots.txt", "/manifest.webmanifest", "/sw.js", "/offline", "/api/push", "/i", "/og", "/v", "/erhverv", "/virksomheder", "/support", "/glemt", "/afmeld", "/api/afmeld", "/api/cron"];
+const PUBLIC_PATHS = ["/", "/login", "/auth", "/privatliv", "/p", "/bortvist", "/faq", "/regler", "/feed", "/u", "/g", "/auktioner", "/fiskeskole", "/grupper", "/flex", "/sitemap.xml", "/robots.txt", "/manifest.webmanifest", "/sw.js", "/offline", "/api/push", "/i", "/og", "/v", "/erhverv", "/virksomheder", "/support", "/glemt", "/afmeld", "/api/afmeld", "/api/cron", "/7ad3abe8e51429a10b877d9529e2a373.txt"]; // sidste: IndexNow-nøglen
 
 function isPublic(pathname: string) {
   return PUBLIC_PATHS.some((p) => pathname === p || (p !== "/" && pathname.startsWith(p + "/")));
