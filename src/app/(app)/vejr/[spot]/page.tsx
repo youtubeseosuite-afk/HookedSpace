@@ -9,7 +9,9 @@ import { ArrowUp, ChevronLeft, Droplets, Gauge, Moon, Sunrise, Sunset, Thermomet
 import SunCalc from "suncalc";
 import { FISHING_SPOTS, spotBySlug } from "@/lib/fishing-spots";
 import { compass, getSea, getWeather, type SeaHour, type WeatherHour } from "@/lib/dmi";
-import { SCORE_SPECIES, fishScore, scoreLabel } from "@/lib/fish-score";
+import { SCORE_SPECIES, fishScore, scoreLabel, type ScoreSpecies } from "@/lib/fish-score";
+import { createClient } from "@/lib/supabase/server";
+import AlertBox from "./alert-box";
 
 export const maxDuration = 60;
 
@@ -87,7 +89,18 @@ export default async function SpotWeatherPage({ params }: { params: Promise<Para
   const spot = spotBySlug((await params).spot);
   if (!spot) notFound();
 
-  const [weather, sea] = await Promise.all([getWeather(spot.lat, spot.lon), getSea(spot.lat, spot.lon, spot.sea)]);
+  const supabase = await createClient();
+  const [weather, sea, auth] = await Promise.all([
+    getWeather(spot.lat, spot.lon),
+    getSea(spot.lat, spot.lon, spot.sea),
+    supabase.auth.getUser(),
+  ]);
+  const userId = auth.data.user?.id ?? null;
+  let myAlerts: ScoreSpecies[] = [];
+  if (userId) {
+    const { data } = await supabase.from("weather_alerts").select("species").eq("user_id", userId).eq("spot", spot.slug);
+    myAlerts = (data ?? []).map((r) => r.species as ScoreSpecies);
+  }
   const seaHours: SeaHour[] = sea?.hours ?? [];
   const wxHours: WeatherHour[] = weather ?? [];
 
@@ -269,6 +282,8 @@ export default async function SpotWeatherPage({ params }: { params: Promise<Para
           </p>
         </section>
       )}
+
+      <AlertBox spot={spot.slug} userId={userId} initial={myAlerts} />
 
       {/* 5 døgn */}
       <section aria-labelledby="dage">

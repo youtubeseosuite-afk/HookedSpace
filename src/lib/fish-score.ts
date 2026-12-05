@@ -68,3 +68,18 @@ export function fishScore(sp: ScoreSpecies, i: ScoreInput) {
 export function scoreLabel(x: number) {
   return x >= 75 ? "Rigtig godt" : x >= 55 ? "Godt" : x >= 35 ? "Middel" : "Svært";
 }
+
+// Slår vejr og hav sammen time for time og finder den bedste time i et tidsrum (bruges af morgen-alarmen)
+export function bestHour(sp: ScoreSpecies, wx: WeatherHour[], sea: SeaHour[], lat: number, lon: number, from: number, to: number) {
+  const seaBy = new Map(sea.map((r) => [new Date(r.time).toISOString(), r]));
+  let best: { time: string; score: number } | null = null;
+  wx.forEach((w, i) => {
+    const t = Date.parse(w.time);
+    if (t < from || t > to) return;
+    const before = wx[i - 3]?.pressure;
+    const trend = w.pressure != null && before != null ? w.pressure - before : null;
+    const score = fishScore(sp, { time: w.time, w, s: seaBy.get(new Date(t).toISOString()) ?? null, pressureTrend: trend, lat, lon });
+    if (!best || score > best.score) best = { time: w.time, score };
+  });
+  return best as { time: string; score: number } | null;
+}
