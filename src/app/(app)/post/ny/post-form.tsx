@@ -5,11 +5,13 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ImagePlus, UserPlus, Smile, MapPin, Fish, X, Globe, Users, Lock, Loader2 } from "lucide-react";
+import { ImagePlus, UserPlus, Smile, MapPin, Fish, X, Globe, Users, Lock, Loader2, LocateFixed } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { compressImage, type CompressedImage } from "@/lib/image";
 import { businessImageUrl } from "@/lib/business-options";
 import { FEELINGS, getFeeling, type FeelingKey } from "@/lib/feelings";
+import { FISHING_SPOTS, SPOT_REGIONS, nearestSpot } from "@/lib/fishing-spots";
+import { saveCatchWeather } from "../weather-actions";
 
 export type Species = { id: number; name: string; water_type: "salt" | "fersk" | "begge" };
 export type PostGroup = { id: string; slug: string; name: string; privacy: "public" | "private" };
@@ -36,6 +38,7 @@ export type EditablePost = {
   released: boolean | null;
   is_trophy: boolean;
   catch_business_id: string | null;
+  weather_spot: string | null;
   images: { id: string; storage_path: string; url: string; width: number | null; height: number | null }[];
   tagged: string[];
 };
@@ -119,6 +122,21 @@ export default function PostForm({
   const startPlace = !existing && catchPlaces.some((c) => c.id === initialCatchPlaceId) ? initialCatchPlaceId : null;
   const [isCatch, setIsCatch] = useState(Boolean(existing?.species_id) || Boolean(startPlace));
   const [catchPlaceId, setCatchPlaceId] = useState<string>(existing?.catch_business_id ?? startPlace ?? "");
+  // Vejrplads fra Fiskevejr: DMI-vejret gemmes på fangsten (ingen koordinater)
+  const [weatherSpot, setWeatherSpot] = useState<string>(existing?.weather_spot ?? "");
+  const [locating, setLocating] = useState(false);
+  function findMySpot() {
+    if (!navigator.geolocation) return;
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setWeatherSpot(nearestSpot(pos.coords.latitude, pos.coords.longitude).spot.slug);
+        setLocating(false);
+      },
+      () => setLocating(false),
+      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 600_000 },
+    );
+  }
   // Post som virksomhed (kun nye opslag, ikke i grupper)
   const canPostAsBusiness = !existing && !group && businesses.length > 0;
   const [asBusinessId, setAsBusinessId] = useState<string | null>(
@@ -299,6 +317,15 @@ export default function PostForm({
       return;
     }
 
+    // Vejret på fangsten (hentes fra DMI på serveren bagefter)
+    if (isCatch && weatherSpot) {
+      try {
+        await saveCatchWeather(post.id, weatherSpot);
+      } catch (e) {
+        console.error("Fangstvejr", e);
+      }
+    }
+
     // Første opslag nogensinde? Så viser feedet en opfordring til at invitere venner
     let first = false;
     if (!group && !asBusiness) {
@@ -392,6 +419,14 @@ export default function PostForm({
     }
     if (removeTags.length) {
       await supabase.from("post_tags").delete().eq("post_id", postId).in("tagged_user_id", removeTags);
+    }
+
+    if ((isCatch ? weatherSpot : "") !== (post.weather_spot ?? "")) {
+      try {
+        await saveCatchWeather(postId, isCatch && weatherSpot ? weatherSpot : null);
+      } catch (e) {
+        console.error("Fangstvejr", e);
+      }
     }
 
     router.push(`/p/${postId}`);
@@ -695,6 +730,40 @@ export default function PostForm({
                   Opslag i grupper kommer ikke på stedets fangstvæg.
                 </p>
               )}
+              <div>
+                <div className="flex gap-2">
+                  <select
+                    value={weatherSpot}
+                    onChange={(e) => setWeatherSpot(e.target.value)}
+                    aria-label="Vejrplads"
+                    className="min-w-0 flex-1 rounded-lg border border-mist-100 bg-white px-3 py-2 text-deep-950 outline-none focus:border-deep-700"
+                  >
+                    <option value="">Vejr på fangsten (valgfrit): vælg nærmeste kyst</option>
+                    {SPOT_REGIONS.map((r) => (
+                      <optgroup key={r} label={r}>
+                        {FISHING_SPOTS.filter((sp) => sp.region === r).map((sp) => (
+                          <option key={sp.slug} value={sp.slug}>
+                            {sp.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={findMySpot}
+                    disabled={locating}
+                    title="Find nærmeste plads"
+                    aria-label="Find nærmeste plads ud fra min placering"
+                    className="flex shrink-0 items-center rounded-lg border border-mist-100 bg-white px-3 text-deep-800 hover:border-deep-700 disabled:opacity-60"
+                  >
+                    {locating ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <LocateFixed className="h-4 w-4" aria-hidden />}
+                  </button>
+                </div>
+                <p className="mt-1 text-xs text-deep-700">
+                  Vi gemmer vind, lufttryk, vandstand, strøm og måne fra DMI på fangsten. Kun området vises, aldrig din præcise plads.
+                </p>
+              </div>
               <div className="grid grid-cols-2 gap-2">
                 <input
                   value={weight}

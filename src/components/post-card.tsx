@@ -2,7 +2,9 @@
 // OPDATERET (opslag som virksomhed vises med virksomhedens logo og navn). Viser ét opslag: forfatter, følelse, taggede venner, sted, tekst, fangstdetaljer, billeder (1–5), reaktioner, kommentarer og deling.
 
 import Link from "next/link";
-import { Globe, Users, Lock, Fish, Trophy, MapPin, Repeat2, ChevronRight, GraduationCap, Gavel } from "lucide-react";
+import { Globe, Users, Lock, Fish, Trophy, MapPin, Repeat2, ChevronRight, GraduationCap, Gavel, CloudSun } from "lucide-react";
+import { catchWeatherChips } from "@/lib/catch-weather";
+import { spotBySlug } from "@/lib/fishing-spots";
 import type { FeedPost } from "@/lib/posts";
 import { getFeeling } from "@/lib/feelings";
 import PostActions from "@/components/post-actions";
@@ -272,6 +274,23 @@ function SharedAuction({ auction: a, small }: { auction: NonNullable<FeedPost["s
   );
 }
 
+// Vejret på fangsten (Fiskevejr). Linket går til vejrpladsen.
+function CatchWeatherLine({ post }: { post: FeedPost }) {
+  const spot = post.weather_spot ? spotBySlug(post.weather_spot) : null;
+  if (!spot) return null;
+  const chips = post.catch_weather ? catchWeatherChips(post.catch_weather) : [];
+  return (
+    <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 border-t border-deep-800 pt-2 text-xs text-reed-300">
+      <Link href={`/vejr/${spot.slug}`} className="flex items-center gap-1 font-semibold text-mist-50 hover:underline">
+        <CloudSun className="h-3.5 w-3.5" aria-hidden /> {spot.name}
+      </Link>
+      {chips.map((c) => (
+        <span key={c}>{c}</span>
+      ))}
+    </div>
+  );
+}
+
 // Tekst, fangstdetaljer og billeder
 function PostBody({ post, small = false }: { post: FeedPost; small?: boolean }) {
   const pad = small ? "px-3" : "px-4";
@@ -304,6 +323,7 @@ function PostBody({ post, small = false }: { post: FeedPost; small?: boolean }) 
           {post.is_new_species && (
             <span className="ml-auto rounded-full bg-reed-300 px-2.5 py-0.5 text-xs font-bold text-deep-950">✨ Ny art!</span>
           )}
+          <CatchWeatherLine post={post} />
         </div>
       )}
 
