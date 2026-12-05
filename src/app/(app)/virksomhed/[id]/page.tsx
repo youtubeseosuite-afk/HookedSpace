@@ -1,5 +1,5 @@
 // src/app/(app)/virksomhed/[id]/page.tsx
-// OPDATERET (QR-skilt til søen: put & take, guider og foreninger). Kontrolpanel for én virksomhedsside: status, link til den offentlige side, statistik og redigering
+// OPDATERET (prisliste). Kontrolpanel for én virksomhedsside: status, link til den offentlige side, statistik og redigering
 // af logo, cover og oplysninger. Kun virksomhedens administratorer kan åbne siden.
 
 import type { Metadata } from "next";
@@ -12,6 +12,8 @@ import { BUSINESS_COLUMNS, BUSINESS_STATUS_LABEL, type Business } from "@/lib/bu
 import EditForm from "./edit-form";
 import BusinessStats from "./stats";
 import Members, { type Member } from "./members";
+import PriceList from "./price-list";
+import { cleanPriceList } from "@/lib/business-prices";
 
 export const metadata: Metadata = { title: "Kontrolpanel", robots: { index: false, follow: false } };
 
@@ -27,6 +29,10 @@ export default async function BusinessDashboard({ params }: { params: Promise<{ 
   ]);
   if (!member || !data) notFound();
   const b = data as Business;
+
+  // Prislisten hentes for sig, så siden virker, selv om SQL 039 ikke er kørt endnu
+  const { data: priceRow } = await supabase.from("businesses").select("price_list").eq("id", id).maybeSingle();
+  const prices = cleanPriceList((priceRow as { price_list?: unknown } | null)?.price_list);
 
   const { data: memberRows } = await supabase
     .from("business_members")
@@ -104,6 +110,8 @@ export default async function BusinessDashboard({ params }: { params: Promise<{ 
           </Link>
         </section>
       )}
+
+      <PriceList businessId={b.id} type={b.type} initial={prices} />
 
       <Members businessId={b.id} meId={me.id} members={members} />
 
