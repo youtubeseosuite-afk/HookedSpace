@@ -19,7 +19,10 @@ import {
   Bell,
   LifeBuoy,
   Gavel,
-  MapPinned,
+  Waves,
+  Compass,
+  Store,
+  Handshake,
   GraduationCap,
   CloudSun,
   LogIn,
@@ -159,7 +162,10 @@ export default function AppShell({
         { href: "/beskeder", label: "Beskeder", icon: MessageCircle, join: "Opret en gratis profil for at skrive med andre lystfiskere." },
         { href: "/grupper", label: "Grupper", icon: Users },
         { href: "/auktioner", label: "GrejAuktionen", icon: Gavel },
-        { href: "/virksomheder", label: "Fiskesteder", icon: MapPinned },
+        { href: "/virksomheder?type=put_take", label: "Put & Take", icon: Waves },
+        { href: "/virksomheder?type=guide", label: "Fiskeguider", icon: Compass },
+        { href: "/virksomheder?type=grejbutik", label: "Grejbutikker", icon: Store },
+        { href: "/virksomheder?type=forening", label: "Foreninger", icon: Handshake },
         { href: "/fiskeskole", label: "Fiskeskolen", icon: GraduationCap },
         { href: "/vejr", label: "Fiskevejr", icon: CloudSun },
         { href: "/support", label: "Support", icon: LifeBuoy },
@@ -176,7 +182,10 @@ export default function AppShell({
         },
         { href: "/grupper", label: "Grupper", icon: Users },
         { href: "/auktioner", label: "GrejAuktionen", icon: Gavel },
-        { href: "/virksomheder", label: "Fiskesteder", icon: MapPinned },
+        { href: "/virksomheder?type=put_take", label: "Put & Take", icon: Waves },
+        { href: "/virksomheder?type=guide", label: "Fiskeguider", icon: Compass },
+        { href: "/virksomheder?type=grejbutik", label: "Grejbutikker", icon: Store },
+        { href: "/virksomheder?type=forening", label: "Foreninger", icon: Handshake },
         { href: "/fiskeskole", label: "Fiskeskolen", icon: GraduationCap },
         { href: "/vejr", label: "Fiskevejr", icon: CloudSun },
         { href: "/inviter", label: "Inviter venner", icon: UserPlus },
@@ -187,8 +196,9 @@ export default function AppShell({
   // Desktop-sidebaren: Beskeder og Notifikationer ligger i topbjælken i stedet (gæster beholder Beskeder som "opret profil"-knap)
   const sideNav = guest ? nav : nav.filter((i) => i.href !== "/beskeder" && i.href !== NOTIFICATIONS_PATH);
 
+  // Links med ?type= (Put & Take, Fiskeguider …) markeres ikke som aktive, da de deler samme side
   const isActive = (href: string) =>
-    pathname === href || pathname.startsWith(href + "/") || (href === "/grupper" && pathname.startsWith("/g/"));
+    (!href.includes("?") && pathname === href) || (!href.includes("?") && pathname.startsWith(href + "/")) || (href === "/grupper" && pathname.startsWith("/g/"));
 
   // Luk mobilmenuen når man skifter side
   useEffect(() => {
