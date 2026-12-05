@@ -9,6 +9,7 @@ import { ArrowUp, ChevronLeft, Droplets, Gauge, Moon, Sunrise, Sunset, Thermomet
 import SunCalc from "suncalc";
 import { FISHING_SPOTS, spotBySlug } from "@/lib/fishing-spots";
 import { compass, getSea, getWeather, type SeaHour, type WeatherHour } from "@/lib/dmi";
+import { SCORE_SPECIES, fishScore, scoreLabel } from "@/lib/fish-score";
 
 export const maxDuration = 60;
 
@@ -109,6 +110,24 @@ export default async function SpotWeatherPage({ params }: { params: Promise<Para
   const wxBy = new Map(wxHours.map((r) => [new Date(r.time).toISOString(), r]));
   const seaBy = new Map(seaHours.map((r) => [new Date(r.time).toISOString(), r]));
   const rows = [...times].sort().map((t) => ({ t, w: wxBy.get(t), s: seaBy.get(t) }));
+
+  // Fiskescore: lige nu og bedste time de næste 48 timer
+  const wxIdx = new Map(wxHours.map((r, i) => [new Date(r.time).toISOString(), i]));
+  const trendAt = (t: string) => {
+    const i = wxIdx.get(t);
+    if (i === undefined) return null;
+    const p = wxHours[i].pressure;
+    const before = wxHours[i - 3]?.pressure;
+    return p != null && before != null ? p - before : null;
+  };
+  const scores = SCORE_SPECIES.map((sp) => {
+    const list = rows.map((r) => ({
+      t: r.t,
+      score: fishScore(sp.key, { time: r.t, w: r.w ?? null, s: r.s ?? null, pressureTrend: trendAt(r.t), lat: spot.lat, lon: spot.lon }),
+    }));
+    const best = list.reduce((a, b) => (b.score > a.score ? b : a), list[0] ?? { t: "", score: 0 });
+    return { ...sp, now: list[0]?.score ?? null, best };
+  });
 
   // 5 dagskort
   const days: string[] = [];
@@ -218,6 +237,38 @@ export default async function SpotWeatherPage({ params }: { params: Promise<Para
           </p>
         )}
       </header>
+
+      {/* Fiskeudsigt */}
+      {rows.length > 0 && (
+        <section aria-labelledby="udsigt">
+          <h2 id="udsigt" className="mb-3 text-xl font-bold text-deep-950">
+            Fiskeudsigt
+          </h2>
+          <ul className="grid gap-3 sm:grid-cols-3">
+            {scores.map((sc) => (
+              <li key={sc.key} className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-mist-100">
+                <p className="font-bold text-deep-950">{sc.name}</p>
+                {sc.now !== null && (
+                  <p className="mt-1 text-sm text-deep-800">
+                    Lige nu: <span className="font-semibold">{scoreLabel(sc.now)}</span> ({sc.now}/100)
+                  </p>
+                )}
+                {sc.best.t && (
+                  <p className="mt-0.5 text-sm text-deep-800">
+                    Bedst: <span className="capitalize">{fmtWeekdayShort.format(new Date(sc.best.t))}</span> kl. {fmtHour.format(new Date(sc.best.t))} ({sc.best.score}/100)
+                  </p>
+                )}
+                <div className="mt-2 h-2 rounded-full bg-mist-100">
+                  <div className="h-2 rounded-full bg-lure-400" style={{ width: `${sc.now ?? 0}%` }} />
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-reed-500">
+            Scoren er en tommelfingerregel ud fra vandtemperatur, vind, strøm, lufttryk, skydække og lys. Den kender ikke kysten, så tjek selv om vinden er på eller fra land.
+          </p>
+        </section>
+      )}
 
       {/* 5 døgn */}
       <section aria-labelledby="dage">
