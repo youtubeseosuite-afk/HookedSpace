@@ -70,7 +70,12 @@ export default async function AdminBusinessesPage({ searchParams }: { searchPara
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-bold text-deep-950">Virksomheder</h1>
+        <div className="flex items-center gap-3">
+          <h1 className="text-xl font-bold text-deep-950">Virksomheder</h1>
+          <Link href="/admin/virksomheder/ny" className="rounded-lg bg-deep-900 px-3 py-1.5 text-sm font-bold text-mist-50 hover:bg-deep-800">
+            + Opret virksomhed
+          </Link>
+        </div>
         <form action="/admin/virksomheder" className="flex items-center gap-2">
           {status.key !== "afventer" && <input type="hidden" name="status" value={status.key} />}
           <div className="relative">
