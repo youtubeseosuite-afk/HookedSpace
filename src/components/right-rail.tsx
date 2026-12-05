@@ -24,7 +24,7 @@ export default function RightRail({
     <>
       <div className="md:pr-60 lg:pr-72">{children}</div>
       <aside
-        aria-label="Nyeste auktioner"
+        aria-label="Nyeste auktioner og artikler"
         className={`fixed bottom-0 right-0 z-30 hidden w-60 overflow-y-auto border-l border-mist-100 bg-white md:block lg:w-72 ${
           topOffset ? "top-14 pb-24" : "top-0"
         }`}
