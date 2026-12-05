@@ -51,22 +51,26 @@ const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : n
 const round = (v: number | null, d = 1) => (v === null ? null : Math.round(v * 10 ** d) / 10 ** d);
 
 export async function getWeather(lat: number, lon: number): Promise<WeatherHour[] | null> {
-  const features = await edr("harmonie_dini_sf", lon, lat, [
-    "temperature-2m",
-    "wind-speed-10m",
-    "wind-dir-10m",
-    "gust-wind-speed-10m",
-    "pressure-sealevel",
-    "total-precipitation",
-    "fraction-of-cloud-cover",
+  // Lufttryk hentes for sig: DMI afviser det af og til, og så må resten ikke fejle med
+  const [features, pressureFeatures] = await Promise.all([
+    edr("harmonie_dini_sf", lon, lat, [
+      "temperature-2m",
+      "wind-speed-10m",
+      "wind-dir-10m",
+      "gust-wind-speed-10m",
+      "total-precipitation",
+      "fraction-of-cloud-cover",
+    ]),
+    edr("harmonie_dini_sf", lon, lat, ["pressure-sealevel"]),
   ]);
   if (!features?.length) return null;
+  const pressureBy = new Map((pressureFeatures ?? []).map((f) => [String(f.properties.step), num(f.properties["pressure-sealevel"])]));
 
   let prevAcc: number | null = null;
   return features.map((f) => {
     const p = f.properties;
     const k = num(p["temperature-2m"]);
-    const pa = num(p["pressure-sealevel"]);
+    const pa = pressureBy.get(String(p.step)) ?? null;
     // total-precipitation er samlet nedbør siden kørslens start: timens nedbør er forskellen
     const acc = num(p["total-precipitation"]);
     let precip: number | null = null;
