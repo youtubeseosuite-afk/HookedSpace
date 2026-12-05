@@ -1,12 +1,12 @@
 // src/app/(app)/v/[slug]/page.tsx
-// OPDATERET (fangstvæg: fangster "fanget hos" virksomheden med topliste for måneden – put & take, guider og foreninger). Offentlig virksomhedsside: coverbillede, logo, navn, type, by, følg-knap, kontaktinfo
+// OPDATERET (prisliste under "Priser"; fangstvæg for put & take, guider og foreninger). Offentlig virksomhedsside: coverbillede, logo, navn, type, by, følg-knap, kontaktinfo
 // (hjemmeside, telefon, mail, kort), beskrivelse, åbningstider og opslag. Kan findes på Google (med LocalBusiness-data).
 // Sider, der afventer godkendelse, kan kun ses af virksomhedens egne administratorer (og admin).
 
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Clock, Globe, Mail, MapPin, Pencil, Phone, PlusCircle, Users } from "lucide-react";
+import { Clock, Globe, Mail, MapPin, Pencil, Phone, PlusCircle, Ticket, Users } from "lucide-react";
 import { getPosts } from "@/lib/posts";
 import PostCard from "@/components/post-card";
 import { getCurrentProfile } from "@/lib/auth";
@@ -24,6 +24,7 @@ import GuestJoinButton from "@/components/guest-join-button";
 import BusinessFollow from "./business-follow";
 import BusinessCatches from "./business-catches";
 import { businessCatches } from "@/lib/business-catches";
+import { cleanPriceList, formatPrice } from "@/lib/business-prices";
 import { TrackedLink, TrackView } from "./business-tracking";
 
 type Params = { slug: string };
@@ -82,10 +83,13 @@ export default async function BusinessPage({ params }: { params: Promise<Params>
     : [{ data: null }, { data: null }];
   const isMember = !!member;
   const hasCatches = b.status === "approved" && ["put_take", "guide", "forening"].includes(b.type);
-  const [{ posts }, catches] = await Promise.all([
+  const [{ posts }, catches, { data: priceRow }] = await Promise.all([
     b.status === "approved" ? getPosts({ businessId: b.id, limit: 20 }) : Promise.resolve({ posts: [] }),
     hasCatches ? businessCatches(b.id) : Promise.resolve(null),
+    // Hentes for sig, så siden virker, selv om SQL 039 ikke er kørt endnu
+    supabase.from("businesses").select("price_list").eq("id", b.id).maybeSingle(),
   ]);
+  const prices = cleanPriceList((priceRow as { price_list?: unknown } | null)?.price_list);
 
   const logo = businessImageUrl(b.logo_path);
   const cover = businessImageUrl(b.cover_path);
@@ -256,6 +260,26 @@ export default async function BusinessPage({ params }: { params: Promise<Params>
           )}
         </section>
       )}
+      {/* Priser */}
+      {prices.length > 0 && (
+        <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-mist-100 sm:p-6">
+          <h2 className="mb-3 flex items-center gap-2 font-semibold text-deep-900">
+            <Ticket className="h-4 w-4" aria-hidden /> Priser
+          </h2>
+          <ul className="divide-y divide-mist-100">
+            {prices.map((p, i) => (
+              <li key={i} className="flex items-baseline justify-between gap-4 py-2.5">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-deep-950">{p.label}</p>
+                  {p.note && <p className="text-xs text-deep-700">{p.note}</p>}
+                </div>
+                <p className="shrink-0 text-sm font-semibold text-deep-900">{formatPrice(p.price) || "Efter aftale"}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {/* Fangster hos virksomheden */}
       {catches && <BusinessCatches name={b.name} slug={b.slug!} latest={catches.latest} top={catches.top} total={catches.total} />}
 
