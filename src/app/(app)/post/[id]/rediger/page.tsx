@@ -23,7 +23,7 @@ export default async function EditPostPage({ params }: { params: Promise<Params>
   const { data: post } = await supabase
     .from("posts")
     .select(
-      "id, user_id, body, feeling, location_name, visibility, species_id, weight_kg, length_cm, released, is_trophy, catch_business_id, is_share, group:groups!posts_group_id_fkey ( id, slug, name, privacy ), post_images ( id, storage_path, width, height, position ), post_tags ( tagged_user_id )"
+      "id, user_id, body, feeling, location_name, visibility, species_id, weight_kg, length_cm, released, is_trophy, catch_business_id, weather_spot, is_share, group:groups!posts_group_id_fkey ( id, slug, name, privacy ), post_images ( id, storage_path, width, height, position ), post_tags ( tagged_user_id )"
     )
     .eq("id", id)
     .maybeSingle();
@@ -75,6 +75,7 @@ export default async function EditPostPage({ params }: { params: Promise<Params>
     released: post.released,
     is_trophy: post.is_trophy,
     catch_business_id: (post.catch_business_id as string | null) ?? null,
+    weather_spot: (post.weather_spot as string | null) ?? null,
     images,
     tagged: ((post.post_tags ?? []) as { tagged_user_id: string }[]).map((t) => t.tagged_user_id),
   };

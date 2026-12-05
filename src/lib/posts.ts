@@ -4,6 +4,7 @@
 
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import type { CatchWeather } from "@/lib/catch-weather";
 
 export type FeedPost = {
   id: string;
@@ -17,6 +18,9 @@ export type FeedPost = {
   is_trophy: boolean;
   is_pr: boolean;
   is_new_species: boolean;
+  // Fiskevejr: vejrplads og DMI-vejret på fangsten (null hvis ikke valgt)
+  weather_spot: string | null;
+  catch_weather: CatchWeather | null;
   created_at: string;
   edited_at: string | null;
   author: { id: string; username: string; display_name: string | null; avatar_url: string | null; flex?: number };
@@ -66,7 +70,7 @@ export const FEED_PAGE_SIZE = 10;
 
 const POST_SELECT = `
   id, body, feeling, location_name, visibility, weight_kg, length_cm, released, is_trophy, created_at, edited_at,
-  is_share, shared_post_id, is_pr, is_new_species,
+  is_share, shared_post_id, is_pr, is_new_species, weather_spot, catch_weather,
   author:profiles!posts_user_id_fkey ( id, username, display_name, avatar_url, flex ),
   species:species!posts_species_id_fkey ( name ),
   post_images ( storage_path, width, height, position ),
