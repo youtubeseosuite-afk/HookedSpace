@@ -40,7 +40,7 @@ export const FISHING_SPOTS: FishingSpot[] = [
   { slug: "moen", name: "Møn", region: "Sjælland og Møn", lat: 54.95, lon: 12.6, sea: ["dkss_idw", "dkss_nsbs"] },
   // Lolland, Falster og Bornholm
   { slug: "gedser", name: "Falster ved Gedser", region: "Lolland, Falster og Bornholm", lat: 54.55, lon: 11.95, sea: ["dkss_idw", "dkss_nsbs"] },
-  { slug: "bornholm", name: "Bornholm", region: "Lolland, Falster og Bornholm", lat: 55.15, lon: 14.8, sea: ["dkss_nsbs", "dkss_idw"] },
+  { slug: "bornholm", name: "Bornholm", region: "Lolland, Falster og Bornholm", lat: 55.1, lon: 14.6, sea: ["dkss_nsbs", "dkss_idw"] },
   // Nord- og Vestjylland
   { slug: "limfjorden-loegstoer", name: "Limfjorden ved Løgstør", region: "Nord- og Vestjylland", lat: 56.98, lon: 9.25, sea: ["dkss_lf"] },
   { slug: "limfjorden-mors", name: "Limfjorden ved Mors", region: "Nord- og Vestjylland", lat: 56.8, lon: 8.85, sea: ["dkss_lf"] },
