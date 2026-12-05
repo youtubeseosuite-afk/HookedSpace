@@ -30,7 +30,7 @@ export default async function AuctionRail({ loggedIn }: { loggedIn: boolean }) {
   const auctions = (data ?? []) as Row[];
 
   return (
-    <div className="flex min-h-full flex-col p-4">
+    <div className="flex flex-col p-4">
       <h2 className="flex items-center gap-2 font-bold text-deep-950">
         <Gavel className="h-5 w-5 text-lure-500" aria-hidden /> GrejAuktionen
       </h2>
