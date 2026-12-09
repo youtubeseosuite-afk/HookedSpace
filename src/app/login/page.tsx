@@ -6,8 +6,11 @@ import Link from "next/link";
 import LoginForm from "./login-form";
 import { LogoBadge } from "@/components/logo";
 
+// Login-siden skal ikke i Google (den findes med mange ?next=… varianter, som Google så som dubletter)
 export const metadata: Metadata = {
   title: "Log ind",
+  robots: { index: false, follow: true },
+  alternates: { canonical: "/login" },
 };
 
 export default async function LoginPage({
