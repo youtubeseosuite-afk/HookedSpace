@@ -10,12 +10,19 @@ import { AUCTION_CATEGORIES, AUCTIONS_PAGE_SIZE, getAuctions } from "@/lib/aucti
 import { REGIONS } from "@/lib/regions";
 import AuctionCard from "@/components/auction-card";
 
-export const metadata: Metadata = {
-  title: "GrejAuktionen",
-  description: "Køb og sælg brugt fiskegrej på auktion. Stænger, hjul, waders, ekkolod og meget mere fra danske lystfiskere.",
-};
-
 type SP = { q?: string; kategori?: string; omraade?: string; sortering?: string; afsluttede?: string; side?: string };
+
+// Canonical: /auktioner, eller /auktioner?kategori=… når kun kategorien er valgt. Sortering, søgning, sider og
+// "afsluttede" peger tilbage på den, så Google ikke ser dem som dubletter.
+export async function generateMetadata({ searchParams }: { searchParams: Promise<SP> }): Promise<Metadata> {
+  const sp = await searchParams;
+  const kategori = sp.kategori && /^[a-z0-9_-]{1,40}$/.test(sp.kategori) ? sp.kategori : null;
+  return {
+    title: "GrejAuktionen",
+    description: "Køb og sælg brugt fiskegrej på auktion. Stænger, hjul, waders, ekkolod og meget mere fra danske lystfiskere.",
+    alternates: { canonical: kategori ? `/auktioner?kategori=${kategori}` : "/auktioner" },
+  };
+}
 
 export default async function AuctionsPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
