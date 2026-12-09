@@ -6,6 +6,7 @@ export type SeaModel = "dkss_idw" | "dkss_nsbs" | "dkss_lf" | "dkss_if" | "dkss_
 
 export type FishingSpot = {
   slug: string;
+  town: string; // bynavnet folk søger på, fx "vandstand Faaborg"
   name: string;
   region: string;
   lat: number;
@@ -17,40 +18,50 @@ export const SPOT_REGIONS = ["Jylland øst", "Fyn og øerne", "Sjælland og Møn
 
 export const FISHING_SPOTS: FishingSpot[] = [
   // Jylland øst
-  { slug: "lillebaelt", name: "Lillebælt ved Middelfart", region: "Jylland øst", lat: 55.47, lon: 9.7, sea: ["dkss_idw", "dkss_lb"] },
-  { slug: "kolding-fjord", name: "Kolding Fjord", region: "Jylland øst", lat: 55.49, lon: 9.62, sea: ["dkss_lb", "dkss_idw"] },
-  { slug: "vejle-fjord", name: "Vejle Fjord", region: "Jylland øst", lat: 55.69, lon: 9.75, sea: ["dkss_idw", "dkss_lb"] },
-  { slug: "horsens-fjord", name: "Horsens Fjord", region: "Jylland øst", lat: 55.85, lon: 10.08, sea: ["dkss_idw"] },
-  { slug: "aarhus-bugt", name: "Aarhus Bugt", region: "Jylland øst", lat: 56.1, lon: 10.32, sea: ["dkss_idw"] },
-  { slug: "kaloe-vig", name: "Kalø Vig", region: "Jylland øst", lat: 56.24, lon: 10.47, sea: ["dkss_idw"] },
-  { slug: "ebeltoft-vig", name: "Ebeltoft Vig", region: "Jylland øst", lat: 56.17, lon: 10.62, sea: ["dkss_idw"] },
-  { slug: "djursland-grenaa", name: "Djursland ved Grenaa", region: "Jylland øst", lat: 56.4, lon: 10.98, sea: ["dkss_idw", "dkss_nsbs"] },
+  { slug: "lillebaelt", town: "Middelfart", name: "Lillebælt ved Middelfart", region: "Jylland øst", lat: 55.47, lon: 9.7, sea: ["dkss_idw", "dkss_lb"] },
+  { slug: "kolding-fjord", town: "Kolding", name: "Kolding Fjord", region: "Jylland øst", lat: 55.49, lon: 9.62, sea: ["dkss_lb", "dkss_idw"] },
+  { slug: "vejle-fjord", town: "Vejle", name: "Vejle Fjord", region: "Jylland øst", lat: 55.69, lon: 9.75, sea: ["dkss_idw", "dkss_lb"] },
+  { slug: "horsens-fjord", town: "Horsens", name: "Horsens Fjord", region: "Jylland øst", lat: 55.85, lon: 10.08, sea: ["dkss_idw"] },
+  { slug: "aarhus-bugt", town: "Aarhus", name: "Aarhus Bugt", region: "Jylland øst", lat: 56.1, lon: 10.32, sea: ["dkss_idw"] },
+  { slug: "kaloe-vig", town: "Kalø Vig", name: "Kalø Vig", region: "Jylland øst", lat: 56.24, lon: 10.47, sea: ["dkss_idw"] },
+  { slug: "ebeltoft-vig", town: "Ebeltoft", name: "Ebeltoft Vig", region: "Jylland øst", lat: 56.17, lon: 10.62, sea: ["dkss_idw"] },
+  { slug: "djursland-grenaa", town: "Grenaa", name: "Djursland ved Grenaa", region: "Jylland øst", lat: 56.4, lon: 10.98, sea: ["dkss_idw", "dkss_nsbs"] },
+  { slug: "fredericia", town: "Fredericia", name: "Lillebælt ved Fredericia", region: "Jylland øst", lat: 55.56, lon: 9.8, sea: ["dkss_idw", "dkss_lb"] },
+  { slug: "juelsminde", town: "Juelsminde", name: "Juelsminde", region: "Jylland øst", lat: 55.71, lon: 10.06, sea: ["dkss_idw"] },
   // Fyn og øerne
-  { slug: "hindsholm", name: "Hindsholm, Nordfyn", region: "Fyn og øerne", lat: 55.56, lon: 10.6, sea: ["dkss_idw"] },
-  { slug: "nordfyn-boegebjerg", name: "Nordfyns kyst", region: "Fyn og øerne", lat: 55.6, lon: 10.1, sea: ["dkss_idw"] },
-  { slug: "storebaelt-nyborg", name: "Storebælt ved Nyborg", region: "Fyn og øerne", lat: 55.3, lon: 10.95, sea: ["dkss_idw"] },
-  { slug: "sydfyn-faaborg", name: "Sydfyn ved Faaborg", region: "Fyn og øerne", lat: 55.05, lon: 10.2, sea: ["dkss_idw"] },
-  { slug: "langeland", name: "Langeland", region: "Fyn og øerne", lat: 54.85, lon: 10.8, sea: ["dkss_idw"] },
+  { slug: "hindsholm", town: "Kerteminde", name: "Hindsholm, Nordfyn", region: "Fyn og øerne", lat: 55.56, lon: 10.6, sea: ["dkss_idw"] },
+  { slug: "nordfyn-boegebjerg", town: "Bogense", name: "Nordfyns kyst", region: "Fyn og øerne", lat: 55.6, lon: 10.1, sea: ["dkss_idw"] },
+  { slug: "storebaelt-nyborg", town: "Nyborg", name: "Storebælt ved Nyborg", region: "Fyn og øerne", lat: 55.3, lon: 10.95, sea: ["dkss_idw"] },
+  { slug: "sydfyn-faaborg", town: "Faaborg", name: "Sydfyn ved Faaborg", region: "Fyn og øerne", lat: 55.05, lon: 10.2, sea: ["dkss_idw"] },
+  { slug: "langeland", town: "Rudkøbing", name: "Langeland", region: "Fyn og øerne", lat: 54.85, lon: 10.8, sea: ["dkss_idw"] },
+  { slug: "assens", town: "Assens", name: "Lillebælt ved Assens", region: "Fyn og øerne", lat: 55.27, lon: 9.84, sea: ["dkss_idw", "dkss_lb"] },
+  { slug: "svendborg-sund", town: "Svendborg", name: "Svendborgsund", region: "Fyn og øerne", lat: 55.04, lon: 10.63, sea: ["dkss_idw"] },
   // Sjælland og Møn
-  { slug: "sejeroebugten", name: "Sejerøbugten", region: "Sjælland og Møn", lat: 55.8, lon: 11.3, sea: ["dkss_idw"] },
-  { slug: "isefjord", name: "Isefjord", region: "Sjælland og Møn", lat: 55.85, lon: 11.8, sea: ["dkss_if", "dkss_idw"] },
-  { slug: "oeresund-helsingoer", name: "Øresund ved Helsingør", region: "Sjælland og Møn", lat: 56.03, lon: 12.63, sea: ["dkss_idw"] },
-  { slug: "oeresund-amager", name: "Øresund ved Amager", region: "Sjælland og Møn", lat: 55.62, lon: 12.7, sea: ["dkss_idw"] },
-  { slug: "stevns", name: "Stevns", region: "Sjælland og Møn", lat: 55.3, lon: 12.5, sea: ["dkss_idw"] },
-  { slug: "moen", name: "Møn", region: "Sjælland og Møn", lat: 54.95, lon: 12.6, sea: ["dkss_idw", "dkss_nsbs"] },
+  { slug: "sejeroebugten", town: "Sejerøbugten", name: "Sejerøbugten", region: "Sjælland og Møn", lat: 55.8, lon: 11.3, sea: ["dkss_idw"] },
+  { slug: "isefjord", town: "Holbæk", name: "Isefjord", region: "Sjælland og Møn", lat: 55.85, lon: 11.8, sea: ["dkss_if", "dkss_idw"] },
+  { slug: "oeresund-helsingoer", town: "Helsingør", name: "Øresund ved Helsingør", region: "Sjælland og Møn", lat: 56.03, lon: 12.63, sea: ["dkss_idw"] },
+  { slug: "oeresund-amager", town: "Amager", name: "Øresund ved Amager", region: "Sjælland og Møn", lat: 55.62, lon: 12.7, sea: ["dkss_idw"] },
+  { slug: "stevns", town: "Stevns", name: "Stevns", region: "Sjælland og Møn", lat: 55.3, lon: 12.5, sea: ["dkss_idw"] },
+  { slug: "moen", town: "Møn", name: "Møn", region: "Sjælland og Møn", lat: 54.95, lon: 12.6, sea: ["dkss_idw", "dkss_nsbs"] },
+  { slug: "korsoer", town: "Korsør", name: "Storebælt ved Korsør", region: "Sjælland og Møn", lat: 55.33, lon: 11.09, sea: ["dkss_idw"] },
+  { slug: "hundested", town: "Hundested", name: "Kattegat ved Hundested", region: "Sjælland og Møn", lat: 55.98, lon: 11.83, sea: ["dkss_idw", "dkss_if"] },
+  { slug: "koege-bugt", town: "Køge", name: "Køge Bugt", region: "Sjælland og Møn", lat: 55.45, lon: 12.3, sea: ["dkss_idw"] },
   // Lolland, Falster og Bornholm
-  { slug: "gedser", name: "Falster ved Gedser", region: "Lolland, Falster og Bornholm", lat: 54.55, lon: 11.95, sea: ["dkss_idw", "dkss_nsbs"] },
-  { slug: "bornholm", name: "Bornholm", region: "Lolland, Falster og Bornholm", lat: 55.1, lon: 14.6, sea: ["dkss_nsbs", "dkss_idw"] },
+  { slug: "gedser", town: "Gedser", name: "Falster ved Gedser", region: "Lolland, Falster og Bornholm", lat: 54.55, lon: 11.95, sea: ["dkss_idw", "dkss_nsbs"] },
+  { slug: "bornholm", town: "Rønne", name: "Bornholm", region: "Lolland, Falster og Bornholm", lat: 55.1, lon: 14.6, sea: ["dkss_nsbs", "dkss_idw"] },
   // Nord- og Vestjylland
-  { slug: "limfjorden-loegstoer", name: "Limfjorden ved Løgstør", region: "Nord- og Vestjylland", lat: 56.98, lon: 9.25, sea: ["dkss_lf"] },
-  { slug: "limfjorden-mors", name: "Limfjorden ved Mors", region: "Nord- og Vestjylland", lat: 56.8, lon: 8.85, sea: ["dkss_lf"] },
-  { slug: "skagen", name: "Skagen", region: "Nord- og Vestjylland", lat: 57.75, lon: 10.65, sea: ["dkss_nsbs", "dkss_idw"] },
-  { slug: "hirtshals", name: "Hirtshals", region: "Nord- og Vestjylland", lat: 57.62, lon: 9.95, sea: ["dkss_nsbs"] },
-  { slug: "hvide-sande", name: "Vestkysten ved Hvide Sande", region: "Nord- og Vestjylland", lat: 56.0, lon: 8.05, sea: ["dkss_nsbs"] },
-  { slug: "esbjerg", name: "Vadehavet ved Esbjerg", region: "Nord- og Vestjylland", lat: 55.45, lon: 8.35, sea: ["dkss_ws", "dkss_nsbs"] },
+  { slug: "limfjorden-loegstoer", town: "Løgstør", name: "Limfjorden ved Løgstør", region: "Nord- og Vestjylland", lat: 56.98, lon: 9.25, sea: ["dkss_lf"] },
+  { slug: "limfjorden-mors", town: "Nykøbing Mors", name: "Limfjorden ved Mors", region: "Nord- og Vestjylland", lat: 56.8, lon: 8.85, sea: ["dkss_lf"] },
+  { slug: "skagen", town: "Skagen", name: "Skagen", region: "Nord- og Vestjylland", lat: 57.75, lon: 10.65, sea: ["dkss_nsbs", "dkss_idw"] },
+  { slug: "hirtshals", town: "Hirtshals", name: "Hirtshals", region: "Nord- og Vestjylland", lat: 57.62, lon: 9.95, sea: ["dkss_nsbs"] },
+  { slug: "hvide-sande", town: "Hvide Sande", name: "Vestkysten ved Hvide Sande", region: "Nord- og Vestjylland", lat: 56.0, lon: 8.05, sea: ["dkss_nsbs"] },
+  { slug: "esbjerg", town: "Esbjerg", name: "Vadehavet ved Esbjerg", region: "Nord- og Vestjylland", lat: 55.45, lon: 8.35, sea: ["dkss_ws", "dkss_nsbs"] },
+  { slug: "aalborg-limfjorden", town: "Aalborg", name: "Limfjorden ved Aalborg", region: "Nord- og Vestjylland", lat: 57.07, lon: 10.02, sea: ["dkss_lf"] },
+  { slug: "frederikshavn", town: "Frederikshavn", name: "Kattegat ved Frederikshavn", region: "Nord- og Vestjylland", lat: 57.44, lon: 10.6, sea: ["dkss_nsbs", "dkss_idw"] },
   // Sønderjylland
-  { slug: "als", name: "Als", region: "Sønderjylland", lat: 54.95, lon: 9.95, sea: ["dkss_idw"] },
-  { slug: "flensborg-fjord", name: "Flensborg Fjord", region: "Sønderjylland", lat: 54.85, lon: 9.7, sea: ["dkss_idw"] },
+  { slug: "als", town: "Sønderborg", name: "Als", region: "Sønderjylland", lat: 54.95, lon: 9.95, sea: ["dkss_idw"] },
+  { slug: "flensborg-fjord", town: "Flensborg Fjord", name: "Flensborg Fjord", region: "Sønderjylland", lat: 54.85, lon: 9.7, sea: ["dkss_idw"] },
+  { slug: "aabenraa", town: "Aabenraa", name: "Aabenraa Fjord", region: "Sønderjylland", lat: 55.04, lon: 9.46, sea: ["dkss_idw"] },
 ];
 
 export function spotBySlug(slug: string) {
