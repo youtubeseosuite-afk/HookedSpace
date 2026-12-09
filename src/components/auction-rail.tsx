@@ -51,7 +51,7 @@ export default async function AuctionRail({ loggedIn }: { loggedIn: boolean }) {
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={auctionImageUrl(first.storage_path)}
-                        alt=""
+                        alt={a.title}
                         loading="lazy"
                         className="h-full w-full object-cover transition group-hover:opacity-90"
                       />
