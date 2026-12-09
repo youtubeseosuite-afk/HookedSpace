@@ -53,7 +53,7 @@ const NOTIFICATIONS_PATH = "/notifikationer";
 function Avatar({ name, url }: { name: string; url: string | null }) {
   if (url) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={url} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" referrerPolicy="no-referrer" />;
+    return <img src={url} alt={name} className="h-8 w-8 shrink-0 rounded-full object-cover" referrerPolicy="no-referrer" />;
   }
   return (
     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-reed-500 text-sm font-semibold text-white">

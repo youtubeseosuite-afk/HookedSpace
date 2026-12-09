@@ -25,7 +25,7 @@ export default async function ArticleRail() {
               <span className="h-12 w-16 shrink-0 overflow-hidden rounded-lg bg-mist-100">
                 {a.cover_path ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={articleImageUrl(a.cover_path)} alt="" loading="lazy" className="h-full w-full object-cover transition group-hover:opacity-90" />
+                  <img src={articleImageUrl(a.cover_path)} alt={a.cover_alt || a.title} loading="lazy" className="h-full w-full object-cover transition group-hover:opacity-90" />
                 ) : (
                   <span className="flex h-full w-full items-center justify-center text-deep-700/40">
                     <ImageOff className="h-4 w-4" aria-hidden />
