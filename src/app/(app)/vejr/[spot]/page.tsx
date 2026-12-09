@@ -21,8 +21,8 @@ type Params = { spot: string };
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const spot = spotBySlug((await params).spot);
   if (!spot) return {};
-  const title = `Fiskevejr ${spot.name}: vandstand, strøm og vind`;
-  const description = `Fiskevejr for ${spot.name}: vandstand, strøm, vandtemperatur, vind, lufttryk, sol og måne de næste 5 døgn. Prognoser fra DMI.`;
+  const title = `Vandstand ${spot.town} i dag: strøm, vind og fiskevejr`;
+  const description = `Vandstand ${spot.town} time for time, plus strøm, vandtemperatur, vind, lufttryk og fiskescore for ${spot.name} de næste 5 døgn. Fra DMI.`;
   return {
     title,
     description,
@@ -190,6 +190,7 @@ export default async function SpotWeatherPage({ params }: { params: Promise<Para
       <header className="rounded-3xl bg-deep-900 p-6 text-mist-50 sm:p-8">
         <p className="text-sm font-semibold uppercase tracking-wide text-lure-400">Fiskevejr · {spot.region}</p>
         <h1 className="mt-1 text-3xl font-bold sm:text-4xl">{spot.name}</h1>
+        <p className="mt-1 text-sm text-reed-300">Vandstand, strøm og fiskevejr ved {spot.town}</p>
         <p className="mt-1 text-sm text-reed-300">Lige nu · {fmtHour.format(new Date(now))}</p>
 
         <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
