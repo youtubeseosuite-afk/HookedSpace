@@ -189,8 +189,8 @@ export default async function SpotWeatherPage({ params }: { params: Promise<Para
       {/* Lige nu */}
       <header className="rounded-3xl bg-deep-900 p-6 text-mist-50 sm:p-8">
         <p className="text-sm font-semibold uppercase tracking-wide text-lure-400">Fiskevejr · {spot.region}</p>
-        <h1 className="mt-1 text-3xl font-bold sm:text-4xl">{spot.name}</h1>
-        <p className="mt-1 text-sm text-reed-300">Vandstand, strøm og fiskevejr ved {spot.town}</p>
+        <h1 className="mt-1 text-3xl font-bold sm:text-4xl">Vandstand {spot.town} i dag</h1>
+        <p className="mt-1 text-sm text-reed-300">{spot.name}: vandstand, strøm, vind og fiskevejr time for time. Data fra DMI.</p>
         <p className="mt-1 text-sm text-reed-300">Lige nu · {fmtHour.format(new Date(now))}</p>
 
         <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
