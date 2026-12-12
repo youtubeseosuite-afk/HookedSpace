@@ -93,7 +93,7 @@ export default async function SpotWeatherPage({ params }: { params: Promise<Para
   const supabase = await createClient();
   const [weather, sea, auth] = await Promise.all([
     getWeather(spot.lat, spot.lon),
-    getSea(spot.lat, spot.lon, spot.sea),
+    getSea(spot.seaLat ?? spot.lat, spot.seaLon ?? spot.lon, spot.sea),
     supabase.auth.getUser(),
   ]);
   const userId = auth.data.user?.id ?? null;

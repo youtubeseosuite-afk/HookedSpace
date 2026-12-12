@@ -11,6 +11,9 @@ export type FishingSpot = {
   region: string;
   lat: number;
   lon: number;
+  // Valgfrit punkt til havdata, når byens punkt ligger på land i DMI's havmodel
+  seaLat?: number;
+  seaLon?: number;
   sea: SeaModel[];
 };
 
@@ -35,7 +38,7 @@ export const FISHING_SPOTS: FishingSpot[] = [
   { slug: "sydfyn-faaborg", town: "Faaborg", name: "Sydfyn ved Faaborg", region: "Fyn og øerne", lat: 55.05, lon: 10.2, sea: ["dkss_idw"] },
   { slug: "langeland", town: "Rudkøbing", name: "Langeland", region: "Fyn og øerne", lat: 54.85, lon: 10.8, sea: ["dkss_idw"] },
   { slug: "assens", town: "Assens", name: "Lillebælt ved Assens", region: "Fyn og øerne", lat: 55.27, lon: 9.84, sea: ["dkss_idw", "dkss_lb"] },
-  { slug: "svendborg-sund", town: "Svendborg", name: "Svendborgsund", region: "Fyn og øerne", lat: 55.04, lon: 10.63, sea: ["dkss_idw"] },
+  { slug: "svendborg-sund", town: "Svendborg", name: "Svendborgsund", region: "Fyn og øerne", lat: 55.04, lon: 10.63, seaLat: 55.055, seaLon: 10.62, sea: ["dkss_idw"] },
   // Sjælland og Møn
   { slug: "sejeroebugten", town: "Sejerøbugten", name: "Sejerøbugten", region: "Sjælland og Møn", lat: 55.8, lon: 11.3, sea: ["dkss_idw"] },
   { slug: "isefjord", town: "Holbæk", name: "Isefjord", region: "Sjælland og Møn", lat: 55.85, lon: 11.8, sea: ["dkss_if", "dkss_idw"] },
@@ -56,7 +59,7 @@ export const FISHING_SPOTS: FishingSpot[] = [
   { slug: "hirtshals", town: "Hirtshals", name: "Hirtshals", region: "Nord- og Vestjylland", lat: 57.62, lon: 9.95, sea: ["dkss_nsbs"] },
   { slug: "hvide-sande", town: "Hvide Sande", name: "Vestkysten ved Hvide Sande", region: "Nord- og Vestjylland", lat: 56.0, lon: 8.05, sea: ["dkss_nsbs"] },
   { slug: "esbjerg", town: "Esbjerg", name: "Vadehavet ved Esbjerg", region: "Nord- og Vestjylland", lat: 55.45, lon: 8.35, sea: ["dkss_ws", "dkss_nsbs"] },
-  { slug: "aalborg-limfjorden", town: "Aalborg", name: "Limfjorden ved Aalborg", region: "Nord- og Vestjylland", lat: 57.07, lon: 10.02, sea: ["dkss_lf"] },
+  { slug: "aalborg-limfjorden", town: "Aalborg", name: "Limfjorden ved Aalborg", region: "Nord- og Vestjylland", lat: 57.07, lon: 10.02, seaLat: 57.055, seaLon: 9.92, sea: ["dkss_lf"] },
   { slug: "frederikshavn", town: "Frederikshavn", name: "Kattegat ved Frederikshavn", region: "Nord- og Vestjylland", lat: 57.44, lon: 10.6, sea: ["dkss_nsbs", "dkss_idw"] },
   // Sønderjylland
   { slug: "als", town: "Sønderborg", name: "Als", region: "Sønderjylland", lat: 54.95, lon: 9.95, sea: ["dkss_idw"] },
