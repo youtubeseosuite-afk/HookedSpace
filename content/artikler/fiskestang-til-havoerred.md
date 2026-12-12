@@ -46,7 +46,7 @@ En stang på 9 fod med en kastevægt på 10–30 gram kan bruges til havørred, 
 
 Som begynder skal du ikke bruge mange penge på den første stang. Vælg en stang på 9 fod med en kastevægt på 10–30 gram og en medium-hurtig aktion. Den kan klare det meste kystfiskeri og giver dig tid til at finde ud af, hvad du kan lide. Når du har fisket et par sæsoner, ved du, om du har brug for en længere stang til blæst, en lettere stang til sommer og natfiskeri, eller en stivere stang til tunge blink.
 
-Mange erfarne kystfiskere har to stænger: en let på 9 fod til roligt vejr og en kraftigere på 10 fod til blæst og lange kast. Se også [den store guide til fiskegrej](/fiskeskole/fiskegrej/fiskegrej-guide).
+Mange erfarne kystfiskere har to stænger: en let på 9 fod til roligt vejr og en kraftigere på 10 fod til blæst og lange kast. Vil du have konkrete bud, så se vores top 5 over den [bedste spinnestang til havørred](/fiskeskole/fiskegrej/bedste-spinnestang-til-havoerred). Se også [den store guide til fiskegrej](/fiskeskole/fiskegrej/fiskegrej-guide).
 
 ## Ofte stillede spørgsmål
 

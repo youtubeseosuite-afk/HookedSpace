@@ -18,7 +18,7 @@ Længden måles ofte i fod. 1 fod er ca. 30 cm.
 - **6–7 fod (1,8–2,1 m).** Kort og let. God i åer, små søer og til børn.
 - **7–8 fod (2,1–2,4 m).** Allround til put and take og søfiskeri.
 - **8–9 fod (2,4–2,7 m).** God til gedde og allround på kysten.
-- **9–10 fod (2,7–3,0 m).** Til kystfiskeri efter havørred, hvor kastelængde betyder meget.
+- **9–10 fod (2,7–3,0 m).** Til kystfiskeri efter havørred, hvor kastelængde betyder meget. Se vores top 5 over den [bedste spinnestang til havørred](/fiskeskole/fiskegrej/bedste-spinnestang-til-havoerred).
 
 En lang stang kaster længere, men er tungere og sværere at bruge mellem træer og buske.
 
