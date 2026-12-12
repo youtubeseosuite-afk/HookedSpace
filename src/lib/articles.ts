@@ -70,26 +70,54 @@ export const getArticle = cache(async (category: string, slug: string) => {
 });
 
 // Relaterede: samme kategori, flest fælles arter og tags først, ellers de nyeste
+// PostgREST-liste til .or(): {"a","b c"} med citationstegn escaped
+const pgList = (xs: (string | number)[]) => `{${xs.map((x) => `"${String(x).replace(/["\\]/g, "\\$&")}"`).join(",")}}`;
+
+// "Læs også": samme kategori først, men også artikler fra andre kategorier med samme tags eller fiskearter
+// (fx kystfluer til havørred på havørredsiderne). Pillar-guider vises ikke her.
 export async function relatedArticles(a: Article, limit = 3) {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("articles")
-    .select(`${CARD}, tags, species_ids`)
-    .eq("category", a.category)
-    .eq("status", "published")
-    .lte("published_at", new Date().toISOString())
-    .neq("id", a.id)
-    .eq("is_pillar", false)
-    .order("published_at", { ascending: false })
-    .limit(30);
+  const ors = [`category.eq.${a.category}`];
+  if (a.tags.length) ors.push(`tags.ov.${pgList(a.tags)}`);
+  if (a.species_ids.length) ors.push(`species_ids.ov.${pgList(a.species_ids)}`);
+  const query = (filter: (q: ReturnType<typeof base>) => ReturnType<typeof base>) => filter(base());
+  const base = () =>
+    supabase
+      .from("articles")
+      .select(`${CARD}, tags, species_ids`)
+      .eq("status", "published")
+      .lte("published_at", new Date().toISOString())
+      .neq("id", a.id)
+      .eq("is_pillar", false)
+      .order("published_at", { ascending: false })
+      .limit(60);
+  let { data, error } = await query((q) => q.or(ors.join(",")));
+  // Afviser databasen filteret (fx et tag med mærkelige tegn), vises bare artikler fra samme kategori
+  if (error) ({ data, error } = await query((q) => q.eq("category", a.category)));
   const rows = (data ?? []) as (ArticleCard & { tags: string[]; species_ids: number[] })[];
   const score = (x: (typeof rows)[number]) =>
-    x.tags.filter((t) => a.tags.includes(t)).length + 2 * x.species_ids.filter((s) => a.species_ids.includes(s)).length;
+    x.tags.filter((t) => a.tags.includes(t)).length +
+    2 * x.species_ids.filter((s) => a.species_ids.includes(s)).length +
+    (x.category === a.category ? 2 : 0);
   return rows
     .map((x, i) => ({ x, s: score(x) * 100 - i }))
     .sort((p, q) => q.s - p.s)
     .slice(0, limit)
     .map(({ x: { tags: _t, species_ids: _s, ...card } }) => card as ArticleCard);
+}
+
+// Udgivne artikler ud fra en liste af slugs, i listens rækkefølge (planlagte artikler kommer med af sig selv, når de udgives)
+export async function articlesBySlugs(slugs: string[]) {
+  if (!slugs.length) return [];
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("articles")
+    .select(CARD)
+    .in("slug", slugs)
+    .eq("status", "published")
+    .lte("published_at", new Date().toISOString());
+  const rows = (data ?? []) as ArticleCard[];
+  return slugs.map((s) => rows.find((r) => r.slug === s)).filter((r): r is ArticleCard => !!r);
 }
 
 export async function pillarFor(category: string) {

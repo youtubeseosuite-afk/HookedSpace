@@ -19,7 +19,7 @@ import {
   tableOfContents,
   type ArticleComment,
 } from "@/lib/article-options";
-import { getArticle, isLive, latestCatches, relatedArticles } from "@/lib/articles";
+import { getArticle, isLive, latestCatches, listArticles, relatedArticles } from "@/lib/articles";
 import { getCurrentProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import ArticleBody from "@/components/article-body";
@@ -81,8 +81,10 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
   const live = isLive(a);
   const supabase = await createClient();
   const none = Promise.resolve({ data: null, count: null });
-  const [related, catches, comments, useful, saved, readRow, readCount, admin] = await Promise.all([
+  const [related, clusterAll, catches, comments, useful, saved, readRow, readCount, admin] = await Promise.all([
     relatedArticles(a),
+    // Pillar-guiden linker til alle udgivne artikler i kategorien, så nye artikler får et link ind med det samme
+    a.is_pillar ? listArticles({ category: category.key, limit: 200 }) : Promise.resolve([]),
     latestCatches(a.species_ids),
     supabase.from("article_comments").select(ARTICLE_COMMENT_SELECT).eq("article_id", a.id).order("created_at").limit(300),
     userId ? supabase.from("article_useful").select("article_id").eq("article_id", a.id).eq("user_id", userId).maybeSingle() : none,
@@ -278,6 +280,26 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
         </section>
       )}
 
+      {a.is_pillar && clusterAll.filter((x) => x.id !== a.id).length > 0 && (
+        <section aria-labelledby="alle-artikler" className="mt-10">
+          <h2 id="alle-artikler" className="mb-3 text-xl font-bold text-deep-950">
+            Alle artikler om {category.label.toLowerCase()}
+          </h2>
+          <ul className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+            {clusterAll
+              .filter((x) => x.id !== a.id)
+              .sort((p, q) => p.title.localeCompare(q.title, "da"))
+              .map((x) => (
+                <li key={x.id}>
+                  <Link href={articlePath(x)} className="font-medium text-deep-700 hover:underline">
+                    {x.title}
+                  </Link>
+                </li>
+              ))}
+          </ul>
+        </section>
+      )}
+
       {related.length > 0 && (
         <section aria-labelledby="relateret" className="mt-10">
           <h2 id="relateret" className="mb-3 text-xl font-bold text-deep-950">
@@ -285,7 +307,7 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
           </h2>
           <div className="grid gap-4 sm:grid-cols-3">
             {related.map((r) => (
-              <ArticleCard key={r.id} a={r} showCategory={false} />
+              <ArticleCard key={r.id} a={r} showCategory={r.category !== a.category} />
             ))}
           </div>
         </section>
