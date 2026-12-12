@@ -265,12 +265,12 @@ export default async function SpotWeatherPage({ params }: { params: Promise<Para
                 <p className="font-bold text-deep-950">{sc.name}</p>
                 {sc.now !== null && (
                   <p className="mt-1 text-sm text-deep-800">
-                    Lige nu: <span className="font-semibold">{scoreLabel(sc.now)}</span> ({sc.now}/100)
+                    Lige nu: <span className="font-semibold">{scoreLabel(sc.now)}</span> ({sc.now} af 100)
                   </p>
                 )}
                 {sc.best.t && (
                   <p className="mt-0.5 text-sm text-deep-800">
-                    Bedst: <span className="capitalize">{fmtWeekdayShort.format(new Date(sc.best.t))}</span> kl. {fmtHour.format(new Date(sc.best.t))} ({sc.best.score}/100)
+                    Bedst: <span className="capitalize">{fmtWeekdayShort.format(new Date(sc.best.t))}</span> kl. {fmtHour.format(new Date(sc.best.t))} ({sc.best.score} af 100)
                   </p>
                 )}
                 <div className="mt-2 h-2 rounded-full bg-mist-100">

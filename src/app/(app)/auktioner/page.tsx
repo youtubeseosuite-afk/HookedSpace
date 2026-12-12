@@ -17,8 +17,11 @@ type SP = { q?: string; kategori?: string; omraade?: string; sortering?: string;
 export async function generateMetadata({ searchParams }: { searchParams: Promise<SP> }): Promise<Metadata> {
   const sp = await searchParams;
   const kategori = sp.kategori && /^[a-z0-9_-]{1,40}$/.test(sp.kategori) ? sp.kategori : null;
+  // Søgning, sortering, sider og afsluttede auktioner skal ikke i Google, kun selve oversigten og kategorierne
+  const extra = !!(sp.q || sp.omraade || sp.sortering || sp.afsluttede || sp.side);
   return {
     title: "GrejAuktionen",
+    ...(extra ? { robots: { index: false, follow: true } } : {}),
     description: "Køb og sælg brugt fiskegrej på auktion. Stænger, hjul, waders, ekkolod og meget mere fra danske lystfiskere.",
     alternates: { canonical: kategori ? `/auktioner?kategori=${kategori}` : "/auktioner" },
   };
