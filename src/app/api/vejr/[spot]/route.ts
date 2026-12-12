@@ -25,7 +25,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ spot: s
   const spot = spotBySlug((await params).spot);
   if (!spot) return NextResponse.json({ error: "Ukendt plads" }, { status: 404 });
 
-  const [wx, sea] = await Promise.all([getWeather(spot.lat, spot.lon), getSea(spot.lat, spot.lon, spot.sea)]);
+  const [wx, sea] = await Promise.all([getWeather(spot.lat, spot.lon), getSea(spot.seaLat ?? spot.lat, spot.seaLon ?? spot.lon, spot.sea)]);
   const now = Date.now();
   const wi = wx ? nearest(wx, now) : -1;
   const hours = sea?.hours ?? [];

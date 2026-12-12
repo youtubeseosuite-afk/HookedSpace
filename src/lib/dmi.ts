@@ -32,14 +32,17 @@ export type SeaHour = {
 
 type Feature = { properties: Record<string, number | string | null> };
 
-async function edr(collection: string, lon: number, lat: number, params: string[]) {
+async function edr(collection: string, lon: number, lat: number, params: string[], fresh = false) {
   const url =
     `${BASE}/${collection}/position?coords=POINT(${lon.toFixed(3)}%20${lat.toFixed(3)})` +
     `&crs=crs84&parameter-name=${params.join(",")}&f=GeoJSON`;
   // To forsøg: DMI svarer af og til ikke første gang. 4xx (fx en afvist parameter) prøves ikke igen.
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
-      const res = await fetch(url, { next: { revalidate: REVALIDATE }, signal: AbortSignal.timeout(TIMEOUT) });
+      const res = await fetch(url, {
+        ...(fresh ? { cache: "no-store" as const } : { next: { revalidate: REVALIDATE } }),
+        signal: AbortSignal.timeout(TIMEOUT),
+      });
       if (res.status >= 400 && res.status < 500) return null;
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = (await res.json()) as { features?: Feature[] };
@@ -56,17 +59,18 @@ const round = (v: number | null, d = 1) => (v === null ? null : Math.round(v * 1
 
 export async function getWeather(lat: number, lon: number): Promise<WeatherHour[] | null> {
   // Lufttryk hentes for sig: DMI afviser det af og til, og så må resten ikke fejle med
-  const [features, pressureFeatures] = await Promise.all([
-    edr("harmonie_dini_sf", lon, lat, [
-      "temperature-2m",
-      "wind-speed-10m",
-      "wind-dir-10m",
-      "gust-wind-speed-10m",
-      "total-precipitation",
-      "fraction-of-cloud-cover",
-    ]),
+  const WX = ["temperature-2m", "wind-speed-10m", "wind-dir-10m", "gust-wind-speed-10m", "total-precipitation", "fraction-of-cloud-cover"];
+  let [features, pressureFeatures] = await Promise.all([
+    edr("harmonie_dini_sf", lon, lat, WX),
     edr("harmonie_dini_sf", lon, lat, ["pressure-sealevel"]),
   ]);
+  // DMI svarer af og til med en næsten tom prognose (fx midt i en ny modelkørsel). Den må ikke
+  // blive hængende i cachen en hel time, så hentes den igen uden cache.
+  const thin = (fs: Feature[] | null, key: string) =>
+    !fs?.length || fs.filter((f) => num(f.properties[key]) !== null).length < fs.length * 0.8;
+  if (thin(features, "temperature-2m")) features = (await edr("harmonie_dini_sf", lon, lat, WX, true)) ?? features;
+  if (thin(pressureFeatures, "pressure-sealevel"))
+    pressureFeatures = (await edr("harmonie_dini_sf", lon, lat, ["pressure-sealevel"], true)) ?? pressureFeatures;
   if (!features?.length) return null;
   const pressureBy = new Map((pressureFeatures ?? []).map((f) => [String(f.properties.step), num(f.properties["pressure-sealevel"])]));
 
@@ -100,11 +104,14 @@ export async function getSea(lat: number, lon: number, models: SeaModel[]): Prom
   const tries: [SeaModel, number, number][] = models.map((m) => [m, lat, lon]);
   for (const [dLat, dLon] of [[0, 0.08], [0, -0.08], [0.05, 0], [-0.05, 0]]) tries.push([models[0], lat + dLat, lon + dLon]);
 
+  let fallback: { model: SeaModel; hours: SeaHour[] } | null = null;
   for (const [model, la, lo] of tries) {
     const features = await edr(model, lo, la, ["sea-mean-deviation", "water-temperature", "current-u", "current-v"]);
     if (!features?.length) continue;
     // Ligger punktet på land i modellen, er alle værdier tomme: prøv næste
     if (!features.some((f) => num(f.properties["water-temperature"]) !== null)) continue;
+    // Et punkt helt uden strøm i alle timer er en død celle i modellen: prøv næste
+    const dead = !features.some((f) => (num(f.properties["current-u"]) ?? 0) !== 0 || (num(f.properties["current-v"]) ?? 0) !== 0);
 
     const hours = features.map((f) => {
       const p = f.properties;
@@ -121,9 +128,14 @@ export async function getSea(lat: number, lon: number, models: SeaModel[]): Prom
         currentDir: round(dir, 0),
       };
     });
+    if (dead) {
+      // Gem den som reserve, hvis ingen af de andre punkter er bedre
+      fallback ??= { model, hours };
+      continue;
+    }
     return { model, hours };
   }
-  return null;
+  return fallback;
 }
 
 const DIRS = ["N", "NNØ", "NØ", "ØNØ", "Ø", "ØSØ", "SØ", "SSØ", "S", "SSV", "SV", "VSV", "V", "VNV", "NV", "NNV"];

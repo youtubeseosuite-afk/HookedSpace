@@ -40,7 +40,7 @@ function nearest<T extends { time: string }>(rows: T[] | null | undefined, at: n
 }
 
 export async function buildCatchWeather(spot: FishingSpot, at: Date): Promise<CatchWeather | null> {
-  const [wx, sea] = await Promise.all([getWeather(spot.lat, spot.lon), getSea(spot.lat, spot.lon, spot.sea)]);
+  const [wx, sea] = await Promise.all([getWeather(spot.lat, spot.lon), getSea(spot.seaLat ?? spot.lat, spot.seaLon ?? spot.lon, spot.sea)]);
   const t = at.getTime();
   const wi = nearest(wx, t);
   const si = nearest(sea?.hours, t);

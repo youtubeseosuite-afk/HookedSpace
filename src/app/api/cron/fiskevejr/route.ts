@@ -40,7 +40,7 @@ export async function GET(request: Request) {
     if (!spot) continue;
     const wx = await getWeather(spot.lat, spot.lon);
     if (!wx) continue;
-    const sea = (await getSea(spot.lat, spot.lon, spot.sea))?.hours ?? [];
+    const sea = (await getSea(spot.seaLat ?? spot.lat, spot.seaLon ?? spot.lon, spot.sea))?.hours ?? [];
 
     for (const a of alerts.filter((x) => x.spot === slug)) {
       const sp = a.species as ScoreSpecies;
