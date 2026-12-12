@@ -11,6 +11,9 @@ import { FISHING_SPOTS, spotBySlug } from "@/lib/fishing-spots";
 import { compass, getSea, getWeather, type SeaHour, type WeatherHour } from "@/lib/dmi";
 import { SCORE_SPECIES, fishScore, scoreLabel, type ScoreSpecies } from "@/lib/fish-score";
 import { createClient } from "@/lib/supabase/server";
+import { articlesBySlugs } from "@/lib/articles";
+import { articlePath } from "@/lib/article-options";
+import { spotArticleSlugs } from "@/lib/spot-articles";
 import AlertBox from "./alert-box";
 
 export const maxDuration = 60;
@@ -91,10 +94,11 @@ export default async function SpotWeatherPage({ params }: { params: Promise<Para
   if (!spot) notFound();
 
   const supabase = await createClient();
-  const [weather, sea, auth] = await Promise.all([
+  const [weather, sea, auth, reads] = await Promise.all([
     getWeather(spot.lat, spot.lon),
     getSea(spot.seaLat ?? spot.lat, spot.seaLon ?? spot.lon, spot.sea),
     supabase.auth.getUser(),
+    articlesBySlugs(spotArticleSlugs(spot)).then((xs) => xs.slice(0, 4)),
   ]);
   const userId = auth.data.user?.id ?? null;
   let myAlerts: ScoreSpecies[] = [];
@@ -390,6 +394,24 @@ export default async function SpotWeatherPage({ params }: { params: Promise<Para
           <p className="mt-2 text-xs text-reed-500">
             Vandstand er i forhold til normal middelvandstand. Strøm i cm/s, pilen viser hvor strømmen løber hen. Vindpilen viser hvor vinden blæser hen.
           </p>
+        </section>
+      )}
+
+      {reads.length > 0 && (
+        <section aria-labelledby="fiskeskole">
+          <h2 id="fiskeskole" className="mb-2 text-lg font-bold text-deep-950">
+            Læs i Fiskeskolen
+          </h2>
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {reads.map((r) => (
+              <li key={r.id}>
+                <Link href={articlePath(r)} className="block rounded-xl bg-white px-3 py-2.5 ring-1 ring-mist-100 hover:ring-deep-700">
+                  <span className="block font-medium text-deep-800">{r.title}</span>
+                  {r.teaser && <span className="mt-0.5 line-clamp-2 block text-sm text-reed-600">{r.teaser}</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 
