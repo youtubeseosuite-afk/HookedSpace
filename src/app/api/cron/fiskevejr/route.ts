@@ -49,7 +49,7 @@ export async function GET(request: Request) {
       const name = SCORE_SPECIES.find((s) => s.key === sp)?.name ?? "Fisk";
       const res = await sendPushToUser(a.user_id, {
         title: `${scoreLabel(best.score)} ${name.toLowerCase()}vejr i dag`,
-        body: `${spot.name}: bedst omkring kl. ${fmtHour.format(new Date(best.time))} (${best.score}/100).`,
+        body: `${spot.name}: bedst omkring kl. ${fmtHour.format(new Date(best.time))} (${best.score} af 100).`,
         url: `/vejr/${spot.slug}`,
         tag: `vejr-${spot.slug}-${sp}`,
       });

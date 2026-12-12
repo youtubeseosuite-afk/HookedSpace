@@ -1,5 +1,5 @@
 // next.config.ts
-// OPDATERET (/auktion og /grejauktion sender videre til /auktioner). Admin-siden får X-Robots-Tag: noindex.
+// OPDATERET (/auktion og /grejauktion sender videre til /auktioner; www.fiskoman.dk sender videre til fiskoman.dk). Admin-siden får X-Robots-Tag: noindex.
 // Next.js-konfiguration. Tillader billeder fra Supabase Storage og Google-avatarer.
 
 import type { NextConfig } from "next";
@@ -13,6 +13,8 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // Én adresse til Google: www.fiskoman.dk/... sendes permanent videre til fiskoman.dk/...
+      { source: "/:path*", has: [{ type: "host", value: "www.fiskoman.dk" }], destination: "https://fiskoman.dk/:path*", permanent: true },
       { source: "/auktion", destination: "/auktioner", permanent: true },
       { source: "/auktion/:path*", destination: "/auktioner/:path*", permanent: true },
       { source: "/grejauktion", destination: "/auktioner", permanent: true },
