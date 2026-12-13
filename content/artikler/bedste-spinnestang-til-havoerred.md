@@ -23,6 +23,8 @@ Vil du først lære at vælge selv, så læs vores [guide til fiskestænger](/fi
 
 ## 1. Westin W2 Spin 9'2 – bedst til prisen
 
+![Westin W2 Spin spinnestang. Foto: Nordic Anglers](https://cdn.shopify.com/s/files/1/0586/4741/2867/files/w221_w2-spin_x1_default.jpg?v=1720697918&width=800)
+
 **Pris:** 649 kr. (9'2, 7–30 g) · **Dele:** 2 · **Andre længder:** 7'1 til 10'1
 
 Westin W2 Spin er det oplagte valg, hvis du vil i gang med havørredfiskeri uden at bruge mange penge. Den er bygget i 24/30 tons kulfiber, har Seaguide-øjer, et skruehjulsholder og et håndtag i kork. Det er mere stang, end man normalt får til prisen.
@@ -36,6 +38,8 @@ Til kysten skal du vælge versionen på 9'2 (275 cm) med en kastevægt på 7–3
 [Se Westin W2 Spin hos Nordic Anglers](https://www.partner-ads.com/dk/klikbanner.php?partnerid=35220&bannerid=117591&htmlurl=https%3A%2F%2Fnordicanglers.com%2Fproducts%2Fw2-spin-92-275cm-m-7-30g-2sec)
 
 ## 2. Savage Gear Defiance SG4 Inshore 9'2 – bedst i blæst
+
+![Savage Gear Defiance SG4 Inshore. Foto: Nordic Anglers](https://cdn.shopify.com/s/files/1/0586/4741/2867/files/1638012_1.jpg?v=1753097627&width=800)
 
 **Pris:** 1.599 kr. · **Længde:** 9'2 · **Kastevægt:** 9–42 g
 
@@ -51,6 +55,8 @@ Det gør den god til de dage, hvor vinden står ind på kysten, og du skal bruge
 
 ## 3. Sportex Seatrout Xpert 3-delt – bedst til rejsen
 
+![Sportex Seatrout Xpert 3-delt. Foto: Nordic Anglers](https://cdn.shopify.com/s/files/1/0586/4741/2867/files/seatrout-xpert-montage.jpg?v=1787646124&width=800)
+
 **Pris:** 1.999 kr. (9', 9–28 g) / 2.099 kr. (10', 10–35 g) · **Dele:** 3
 
 Sportex Seatrout Xpert er en rigtig havørredstang, der kan pakkes ned i tre dele. Den er god, hvis du tager med toget til kysten, har en lille bil eller tager stangen med på ferie, fx til Bornholm eller Norge.
@@ -65,6 +71,8 @@ Stangen har en hurtig aktion med en meget hurtig top, så den kaster langt og pr
 
 ## 4. Shimano Aspire Seatrout – bedste spinnestang til havørred, allround
 
+![Shimano Aspire Seatrout. Foto: Nordic Anglers](https://cdn.shopify.com/s/files/1/0586/4741/2867/files/aspire-sea-trout1250x1250.jpg?v=1737572851&width=800)
+
 **Pris:** 2.899 kr. · **Længder:** 9' 5–25 g, 9'6 5–25 g og 10' 7–35 g
 
 Shimano Aspire Seatrout er en stang til den kystfisker, der vil have én stang til det meste. Den har en levende aktion og en meget følsom top, så du mærker blinket arbejde og fornemmer forsigtige hug.
@@ -78,6 +86,8 @@ Modellen på 9 fod er den klassiske allround-stang til havørred. Den på 9'6 gi
 [Se Shimano Aspire Seatrout hos Nordic Anglers](https://www.partner-ads.com/dk/klikbanner.php?partnerid=35220&bannerid=117591&htmlurl=https%3A%2F%2Fnordicanglers.com%2Fproducts%2Fshimano-aspire)
 
 ## 5. Sportex Graphenon RS-2 Seatrout – bedste premiumstang
+
+![Sportex Graphenon RS-2 Seatrout. Foto: Nordic Anglers](https://cdn.shopify.com/s/files/1/0586/4741/2867/files/Graphenon.jpg?v=1738095318&width=800)
 
 **Pris:** 3.500 kr. (9', 5–17 g) · 3.750 kr. (9', 5–28 g) · 4.100 kr. (10', 5–28 g) · **Dele:** 2
 
