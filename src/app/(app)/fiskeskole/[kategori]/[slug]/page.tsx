@@ -99,12 +99,14 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
   const prices: PriceRow[] = handles.length
     ? (((await supabase.from("affiliate_prices").select("handle, variant, price, compare_at, available").in("handle", handles)).data ?? []) as PriceRow[])
     : [];
-  const toc = tableOfContents(a.body);
+  // Teksten med priserne sat ind bruges alle steder, så koder aldrig vises i indholdsfortegnelse, FAQ-data eller brødtekst
+  const body = fillPrices(a.body, prices);
+  const toc = tableOfContents(body);
   // Gæster ser en opfordring til at blive medlem midt i artiklen (kun i udgivne artikler)
   const guestCta = !userId && live;
   // Medlemmer ser i stedet små bokse, hvor de kan invitere fiskevenner (kræver brugernavn til invitationslinket)
   const memberInvite = !!userId && live && !!profile?.username;
-  const midCta = guestCta || memberInvite ? midCtaHeadingIndex(a.body) : null;
+  const midCta = guestCta || memberInvite ? midCtaHeadingIndex(body) : null;
   // Kom gæsten via et invitationslink? (cookien sættes af /i/brugernavn)
   let inviter: Inviter | null = null;
   if (guestCta) {
@@ -119,7 +121,7 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
   ) : memberInvite ? (
     <InviteArticleBox username={profile!.username!} path={articlePath(a)} title={a.title} category={category.key} />
   ) : null;
-  const faq = faqFromMarkdown(a.body);
+  const faq = faqFromMarkdown(body);
   const level = levelLabel(a.level);
   const cover = a.cover_path ? articleImageUrl(a.cover_path) : null;
   const authorName = a.author?.display_name ?? a.author?.username ?? "FiskoMan";
@@ -207,7 +209,7 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
 
         <div className="mt-6">
           <ArticleBody
-            markdown={fillPrices(a.body, prices)}
+            markdown={body}
             beforeHeading={midCta !== null && midNode ? { index: midCta, node: midNode } : undefined}
           />
         </div>
