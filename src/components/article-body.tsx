@@ -1,11 +1,12 @@
 // src/components/article-body.tsx
 // OPDATERET (affiliate-links via Partner-ads får rel="sponsored", og artiklen får en annoncemarkering øverst). Fed tekst og links kan læses i den mørke faktaboks. Viser en Fiskeskole-artikel skrevet i Markdown: overskrifter med ankre (til indholdsfortegnelsen),
-// billeder, tabeller, faktabokse ("> [!fakta]"), tip-bokse ("> [!tip]") og YouTube-videoer (et link alene på en linje).
+// billeder, tabeller, faktabokse ("> [!fakta]"), tip-bokse ("> [!tip]"), YouTube-videoer (et link alene på en linje)
+// og købsknapper (et affiliate-link alene i et afsnit, fx "[Se stangen hos Nordic Anglers](https://www.partner-ads.com/...)").
 // Bruges både i admin-editorens forhåndsvisning og på artikelsiden. Artikelsiden kan sætte en boks ind før en bestemt mellemrubrik (CTA til gæster).
 
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { Info, Lightbulb, AlertTriangle } from "lucide-react";
+import { Info, Lightbulb, AlertTriangle, ExternalLink } from "lucide-react";
 import { headingId, youtubeId } from "@/lib/article-options";
 
 function textOf(node: React.ReactNode): string {
@@ -110,6 +111,22 @@ export default function ArticleBody({
       const only = node?.children?.length === 1 ? node.children[0] : null;
       if (only && only.type === "element" && only.tagName === "a") {
         const href = String(only.properties?.href ?? "");
+        // Et affiliate-link alene i et afsnit bliver til en købsknap
+        if (isAffiliateLink(href)) {
+          return (
+            <span className="my-5 block">
+              <a
+                href={href}
+                target="_blank"
+                rel="sponsored nofollow noopener"
+                className="inline-flex items-center gap-2 rounded-full bg-lure-400 px-5 py-3 text-[17px] font-semibold text-deep-950 no-underline shadow-sm transition hover:bg-lure-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-700"
+              >
+                {textOf(children)}
+                <ExternalLink className="h-4 w-4 shrink-0" aria-hidden />
+              </a>
+            </span>
+          );
+        }
         const id = youtubeId(href);
         if (id) {
           return (
