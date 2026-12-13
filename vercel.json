@@ -1,7 +1,20 @@
 {
   "crons": [
-    { "path": "/api/cron/ugemail", "schedule": "0 7 * * 0" },
-    { "path": "/api/cron/indexnow", "schedule": "20 6 * * *" },
-    { "path": "/api/cron/fiskevejr", "schedule": "40 4 * * *" }
+    {
+      "path": "/api/cron/ugemail",
+      "schedule": "0 7 * * 0"
+    },
+    {
+      "path": "/api/cron/indexnow",
+      "schedule": "20 6 * * *"
+    },
+    {
+      "path": "/api/cron/fiskevejr",
+      "schedule": "40 4 * * *"
+    },
+    {
+      "path": "/api/cron/priser",
+      "schedule": "10 5 * * *"
+    }
   ]
 }

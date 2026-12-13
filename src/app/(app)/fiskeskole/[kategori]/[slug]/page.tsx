@@ -23,6 +23,7 @@ import { getArticle, isLive, latestCatches, listArticles, relatedArticles } from
 import { getCurrentProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import ArticleBody from "@/components/article-body";
+import { fillPrices, priceHandles, type PriceRow } from "@/lib/affiliate-prices";
 import ArticleCard from "@/components/article-card";
 import Breadcrumbs, { JsonLd } from "../../breadcrumbs";
 import ViewCounter from "../../view-counter";
@@ -93,6 +94,11 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
     userId ? supabase.from("article_reads").select("article_id", { count: "exact", head: true }).eq("user_id", userId) : none,
     userId ? supabase.rpc("is_site_admin", { uid: userId }) : Promise.resolve({ data: false }),
   ]);
+  // Levende priser i købsguider ({{pris:...}} i teksten). Fejler hentningen, bruges reserveprisen i koden.
+  const handles = priceHandles(a.body);
+  const prices: PriceRow[] = handles.length
+    ? (((await supabase.from("affiliate_prices").select("handle, variant, price, compare_at, available").in("handle", handles)).data ?? []) as PriceRow[])
+    : [];
   const toc = tableOfContents(a.body);
   // Gæster ser en opfordring til at blive medlem midt i artiklen (kun i udgivne artikler)
   const guestCta = !userId && live;
@@ -201,7 +207,7 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
 
         <div className="mt-6">
           <ArticleBody
-            markdown={a.body}
+            markdown={fillPrices(a.body, prices)}
             beforeHeading={midCta !== null && midNode ? { index: midCta, node: midNode } : undefined}
           />
         </div>

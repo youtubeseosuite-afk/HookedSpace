@@ -8,6 +8,7 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Info, Lightbulb, AlertTriangle, ExternalLink } from "lucide-react";
 import { headingId, youtubeId } from "@/lib/article-options";
+import { fillPrices } from "@/lib/affiliate-prices";
 
 function textOf(node: React.ReactNode): string {
   if (typeof node === "string" || typeof node === "number") return String(node);
@@ -223,7 +224,7 @@ export default function ArticleBody({
         </p>
       )}
       <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeBoxes]} components={components}>
-        {markdown}
+        {fillPrices(markdown)}
       </ReactMarkdown>
     </div>
   );
