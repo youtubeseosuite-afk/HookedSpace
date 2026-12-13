@@ -163,13 +163,29 @@ export default function ArticleBody({
     li: ({ children }) => <li>{children}</li>,
     strong: ({ children }) => <strong className="font-semibold text-deep-950">{children}</strong>,
     hr: () => <hr className="my-8 border-mist-100" />,
-    img: ({ src, alt }) => (
+    img: ({ src, alt }) => {
+      // Produktbilleder vises direkte fra butikkens server (Partner-ads tillader ikke, at de gemmes lokalt).
+      // De vises mindre og på hvid baggrund, så en lang stang eller et lille hjul ikke fylder hele kolonnen.
+      const url = typeof src === "string" ? src : "";
+      if (/^https:\/\/cdn\.shopify\.com\//.test(url)) {
+        return (
+          <span className="my-5 block">
+            <span className="flex justify-center rounded-xl bg-white p-3 ring-1 ring-mist-100">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={url} alt={alt ?? ""} loading="lazy" className="max-h-72 w-auto max-w-full object-contain" />
+            </span>
+            {alt && <span className="mt-1.5 block text-center text-sm text-deep-700">{alt}</span>}
+          </span>
+        );
+      }
+      return (
       <span className="my-5 block">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={typeof src === "string" ? src : ""} alt={alt ?? ""} loading="lazy" className="w-full rounded-xl" />
         {alt && <span className="mt-1.5 block text-center text-base text-deep-700">{alt}</span>}
       </span>
-    ),
+      );
+    },
     table: ({ children }) => (
       <div className="my-5 overflow-x-auto rounded-xl ring-1 ring-mist-100">
         <table className="w-full text-left text-base">{children}</table>
