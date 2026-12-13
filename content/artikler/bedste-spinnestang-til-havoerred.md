@@ -30,6 +30,7 @@ Westin W2 Spin er det oplagte valg, hvis du vil i gang med havørredfiskeri uden
 Til kysten skal du vælge versionen på 9'2 (275 cm) med en kastevægt på 7–30 gram. Den passer til de fleste blink på 12–22 gram. Fisker du meget i blæst, findes den også i 10'1 (303 cm) med 10–40 gram til 799,95 kr.
 
 **Godt:** Lav pris, gode komponenter, findes i mange længder.
+
 **Mindre godt:** Ikke så let og følsom som de dyre stænger.
 
 [Se Westin W2 Spin hos Nordic Anglers](https://www.partner-ads.com/dk/klikbanner.php?partnerid=35220&bannerid=117591&htmlurl=https%3A%2F%2Fnordicanglers.com%2Fproducts%2Fw2-spin-92-275cm-m-7-30g-2sec)
@@ -43,6 +44,7 @@ Savage Gear Defiance SG4 Inshore kom i 2025 og er bygget til dansk kystfiskeri m
 Det gør den god til de dage, hvor vinden står ind på kysten, og du skal bruge et tungt blink for at nå ud. Den kan også bruges til jig og blink fra molen efter hornfisk og torsk. Til lette blink og stille sommeraftener er den lidt kraftig.
 
 **Godt:** Kaster tunge blink langt, kan bruges til meget andet fiskeri.
+
 **Mindre godt:** For kraftig til de letteste blink og woblere.
 
 [Se Savage Gear Defiance SG4 Inshore hos Nordic Anglers](https://www.partner-ads.com/dk/klikbanner.php?partnerid=35220&bannerid=117591&htmlurl=https%3A%2F%2Fnordicanglers.com%2Fproducts%2Fsavage-gear-defiance-sg4-inshore-9-2-9-42-gram)
@@ -56,6 +58,7 @@ Sportex Seatrout Xpert er en rigtig havørredstang, der kan pakkes ned i tre del
 Stangen har en hurtig aktion med en meget hurtig top, så den kaster langt og præcist. Sportex giver 10 års garanti på klingen. Vælg 9 fod med 9–28 gram til allround fiskeri og 10 fod med 10–35 gram, hvis du fisker meget på åben kyst.
 
 **Godt:** Tre dele, gode kast, lang garanti.
+
 **Mindre godt:** Hurtig aktion kræver lidt mere omtanke i drillet med en stor fisk.
 
 [Se Sportex Seatrout Xpert hos Nordic Anglers](https://www.partner-ads.com/dk/klikbanner.php?partnerid=35220&bannerid=117591&htmlurl=https%3A%2F%2Fnordicanglers.com%2Fproducts%2Fsportex-seatrout-xpert-3-pcs)
@@ -69,6 +72,7 @@ Shimano Aspire Seatrout er en stang til den kystfisker, der vil have én stang t
 Modellen på 9 fod er den klassiske allround-stang til havørred. Den på 9'6 giver lidt længere kast og er god i åer med højt siv. Den på 10 fod med 7–35 gram er lavet til åben kyst og kan også bruges til laks i åen. Stangen leveres i en stangpose.
 
 **Godt:** Følsom, alsidig, tre gode længder.
+
 **Mindre godt:** Kastevægten på 5–25 gram er i den lette ende, hvis du bruger tunge blink.
 
 [Se Shimano Aspire Seatrout hos Nordic Anglers](https://www.partner-ads.com/dk/klikbanner.php?partnerid=35220&bannerid=117591&htmlurl=https%3A%2F%2Fnordicanglers.com%2Fproducts%2Fshimano-aspire)
@@ -82,6 +86,7 @@ Sportex Graphenon RS-2 Seatrout er til dig, der fisker meget og vil have en let 
 Vælg 9 fod med 5–28 gram som allround-stang. Versionen med 5–17 gram er til lette blink og små woblere i roligt vejr og om natten.
 
 **Godt:** Let, meget følsom, førsteklasses komponenter.
+
 **Mindre godt:** Prisen. Du får mest ud af den, hvis du fisker ofte.
 
 [Se Sportex Graphenon RS-2 Seatrout hos Nordic Anglers](https://www.partner-ads.com/dk/klikbanner.php?partnerid=35220&bannerid=117591&htmlurl=https%3A%2F%2Fnordicanglers.com%2Fproducts%2Fgraphenon-rs-2-seatrout)
