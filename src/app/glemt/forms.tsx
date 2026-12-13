@@ -85,7 +85,11 @@ export function EmailHintForm() {
     return (
       <Done>
         Findes brugernavnet, har vi sendt en mail til den email, profilen er oprettet med. Tjek dine indbakker – også spam. Kan du stadig
-        ikke finde den, så skriv til os via <a href="/support#kontakt" className="font-semibold underline">supportsiden</a>.
+        ikke finde den, så skriv til os på{" "}
+        <a href="mailto:support@fiskoman.dk" className="font-semibold underline">
+          support@fiskoman.dk
+        </a>
+        .
       </Done>
     );
 

@@ -1,7 +1,7 @@
 // src/app/(app)/support/actions.ts
-// OPDATERET (tickets i Beskeder). Kontaktformularen: tjekker felterne og opretter en ticket i support_messages.
-// Logget ind: beskeden lægges også i en samtale med @fiskomansupport, så svaret kommer i Beskeder.
-// Gæst: svaret sendes på mail fra admin. Du får en mail til mick@fiskoman.dk med link til ticketen.
+// OPDATERET (kun for brugere, der er logget ind). Kontaktformularen: tjekker felterne og opretter en ticket i support_messages.
+// Beskeden lægges også i en samtale med @fiskomansupport, så svaret kommer i Beskeder. Gæster afvises her på serveren,
+// også hvis de sender formularen uden om siden. Du får en mail til mick@fiskoman.dk med link til ticketen.
 // Max 3 henvendelser pr. email i timen, og et skjult felt stopper simple spam-robotter.
 
 "use server";
@@ -37,6 +37,7 @@ export async function sendSupport(_prev: SupportState, form: FormData): Promise<
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
   const userId = (claims?.claims?.sub as string | undefined) ?? null;
+  if (!userId) return { ok: false, error: "Du skal være logget ind for at skrive til support.", fields };
   let username: string | null = null;
   if (userId) {
     const { data } = await supabase.from("profiles").select("username").eq("id", userId).maybeSingle();
