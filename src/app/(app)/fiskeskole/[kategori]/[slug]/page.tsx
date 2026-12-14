@@ -1,5 +1,5 @@
 // src/app/(app)/fiskeskole/[kategori]/[slug]/page.tsx
-// OPDATERET (små inviter-venner-bokse til medlemmer, og gæster der kommer via et invitationslink, ser hvem der inviterede). Én artikel i Fiskeskolen: brødkrummer, forsidebillede, indholdsfortegnelse, teksten, seneste fangster af artiklens arter
+// OPDATERET (boks med fiskevejr-sider til regionale artikler og artikler om vejr og sæson; tidligere: små inviter-venner-bokse til medlemmer, og gæster der kommer via et invitationslink, ser hvem der inviterede). Én artikel i Fiskeskolen: brødkrummer, forsidebillede, indholdsfortegnelse, teksten, seneste fangster af artiklens arter
 // og relaterede artikler. Opmærkning til Google: Article, BreadcrumbList og FAQPage (fra "Spørgsmål og svar").
 // Admins kan se kladder og planlagte artikler med en markering øverst. Alle andre ser kun udgivne.
 
@@ -32,6 +32,7 @@ import ReadTracker from "./read-tracker";
 import ArticleComments from "./article-comments";
 import { JoinCtaEnd, JoinCtaMid, type Inviter } from "./join-cta";
 import { InviteArticleBox, InviteFriendsBox } from "./invite-boxes";
+import { articleSpots } from "@/lib/spot-articles";
 
 type Params = { kategori: string; slug: string };
 
@@ -307,6 +308,36 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
           </ul>
         </section>
       )}
+
+      {(() => {
+        const { spots, local } = articleSpots(a.slug);
+        if (spots.length === 0) return null;
+        return (
+          <section aria-labelledby="fiskevejr" className="mt-10 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-mist-100">
+            <h2 id="fiskevejr" className="text-xl font-bold text-deep-950">
+              {local ? "Fiskevejr i området" : "Se fiskevejret på kysten"}
+            </h2>
+            <p className="mt-1 text-sm text-deep-700">Vind, vandstand, strøm og vandtemperatur de næste dage.</p>
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {spots.map((s) => (
+                <li key={s.slug}>
+                  <Link
+                    href={`/vejr/${s.slug}`}
+                    className="inline-block rounded-full bg-mist-50 px-3 py-1.5 text-sm font-medium text-deep-800 ring-1 ring-mist-100 hover:ring-reed-500"
+                  >
+                    Fiskevejr {s.name}
+                  </Link>
+                </li>
+              ))}
+              <li>
+                <Link href="/vejr" className="inline-block px-3 py-1.5 text-sm font-medium text-deep-700 hover:underline">
+                  Alle fiskesteder →
+                </Link>
+              </li>
+            </ul>
+          </section>
+        );
+      })()}
 
       {related.length > 0 && (
         <section aria-labelledby="relateret" className="mt-10">
