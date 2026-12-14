@@ -1,11 +1,14 @@
 // src/app/page.tsx
-// OPDATERET (Support i bunden i stedet for FAQ). Offentlig forside for FiskoMan. Loggede brugere sendes direkte til feedet.
+// OPDATERET (links til Fiskeskolen, kategorier, nyeste artikler og fiskevejr; tidligere: Support i bunden i stedet for FAQ). Offentlig forside for FiskoMan. Loggede brugere sendes direkte til feedet.
 
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { Camera, Trophy, Users, ShieldCheck, Building2 } from "lucide-react";
+import { Camera, Trophy, Users, ShieldCheck, Building2, GraduationCap, CloudSun } from "lucide-react";
+import { listArticles } from "@/lib/articles";
+import { ARTICLE_CATEGORIES, articlePath } from "@/lib/article-options";
+import { FISHING_SPOTS } from "@/lib/fishing-spots";
 import { createClient } from "@/lib/supabase/server";
 import { LogoBadge } from "@/components/logo";
 import { OG_VERSION } from "@/lib/og-version";
@@ -82,6 +85,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ i
       ? await supabase.from("profiles").select("username, display_name, avatar_url").eq("username", inviteret).maybeSingle()
       : { data: null };
   const inviterName = inviter ? (inviter.display_name ?? inviter.username) : null;
+  const newest = await listArticles({ limit: 6 });
+  const popularSpots = ["lillebaelt", "nordfyn-boegebjerg", "aarhus-bugt", "isefjord", "oeresund-helsingoer", "bornholm"]
+    .map((slug) => FISHING_SPOTS.find((s) => s.slug === slug))
+    .filter((s): s is (typeof FISHING_SPOTS)[number] => !!s);
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -158,6 +165,76 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ i
         </div>
       </section>
 
+      {/* Fiskeskolen og fiskevejr: links til indholdet, så både læsere og Google finder det fra forsiden */}
+      <section className="px-4 pb-16">
+        <div className="mx-auto grid max-w-5xl gap-4 lg:grid-cols-3">
+          <div className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-mist-100 lg:col-span-2">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-deep-900 text-lure-400">
+                <GraduationCap className="h-5 w-5" aria-hidden />
+              </span>
+              <h2 className="text-xl font-bold text-deep-950">
+                <Link href="/fiskeskole" className="hover:underline">
+                  Fiskeskolen
+                </Link>
+              </h2>
+            </div>
+            <p className="mt-2 text-sm text-deep-700">Gratis guides til havørred, fluefiskeri, put &amp; take, gedde, havfiskeri og fiskegrej.</p>
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {ARTICLE_CATEGORIES.map((c) => (
+                <li key={c.key}>
+                  <Link
+                    href={`/fiskeskole/${c.key}`}
+                    className="inline-block rounded-full bg-mist-50 px-3 py-1.5 text-sm font-medium text-deep-800 ring-1 ring-mist-100 hover:ring-reed-500"
+                  >
+                    {c.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            {newest.length > 0 && (
+              <>
+                <h3 className="mt-6 text-sm font-semibold uppercase tracking-wide text-deep-700">Nyeste artikler</h3>
+                <ul className="mt-2 grid gap-x-6 gap-y-2 sm:grid-cols-2">
+                  {newest.map((a) => (
+                    <li key={a.id}>
+                      <Link href={articlePath(a)} className="font-medium text-deep-800 hover:underline">
+                        {a.title}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+          <div className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-mist-100">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-deep-900 text-lure-400">
+                <CloudSun className="h-5 w-5" aria-hidden />
+              </span>
+              <h2 className="text-xl font-bold text-deep-950">
+                <Link href="/vejr" className="hover:underline">
+                  Fiskevejr
+                </Link>
+              </h2>
+            </div>
+            <p className="mt-2 text-sm text-deep-700">Vind, vandstand, strøm og vandtemperatur for {FISHING_SPOTS.length} fiskesteder langs kysten.</p>
+            <ul className="mt-4 space-y-2">
+              {popularSpots.map((s) => (
+                <li key={s.slug}>
+                  <Link href={`/vejr/${s.slug}`} className="font-medium text-deep-800 hover:underline">
+                    {s.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <Link href="/vejr" className="mt-4 inline-block text-sm font-semibold text-deep-700 hover:underline">
+              Alle fiskesteder →
+            </Link>
+          </div>
+        </div>
+      </section>
+
       {/* Virksomheder */}
       <section className="px-4 pb-16">
         <div className="mx-auto flex max-w-5xl flex-col gap-4 rounded-2xl bg-deep-900 p-6 text-mist-50 sm:flex-row sm:items-center sm:justify-between">
@@ -194,6 +271,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ i
         <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-2 text-sm text-deep-700 sm:flex-row">
           <p>© {new Date().getFullYear()} FiskoMan</p>
           <nav className="flex flex-wrap justify-center gap-4">
+            <Link href="/fiskeskole" className="hover:underline">
+              Fiskeskolen
+            </Link>
+            <Link href="/vejr" className="hover:underline">
+              Fiskevejr
+            </Link>
             <Link href="/erhverv" className="hover:underline">
               For virksomheder
             </Link>
