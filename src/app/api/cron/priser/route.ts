@@ -8,6 +8,7 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { articlePath } from "@/lib/article-options";
 import { priceHandles } from "@/lib/affiliate-prices";
+import { getCurrentProfile } from "@/lib/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -63,11 +64,15 @@ async function fetchProduct(handle: string): Promise<Variant[] | null> {
 }
 
 export async function GET(request: Request) {
+  // Vercel Cron bruger CRON_SECRET. En platform-admin kan også køre den ved at åbne /api/cron/priser i browseren, mens han er logget ind.
   const secret = process.env.CRON_SECRET;
-  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
-    return NextResponse.json({ error: "Ikke tilladt" }, { status: 401 });
-  }
   const db = createAdminClient();
+  const byCron = !!secret && request.headers.get("authorization") === `Bearer ${secret}`;
+  if (!byCron) {
+    const { userId } = await getCurrentProfile();
+    const isAdmin = userId ? !!(await db.from("site_admins").select("user_id").eq("user_id", userId).maybeSingle()).data : false;
+    if (!isAdmin) return NextResponse.json({ error: "Ikke tilladt" }, { status: 401 });
+  }
   const { data: articles, error } = await db
     .from("articles")
     .select("slug, category, body")
