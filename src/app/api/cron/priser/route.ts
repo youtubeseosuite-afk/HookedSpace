@@ -15,21 +15,51 @@ export const maxDuration = 60;
 
 const SHOP = "nordicanglers.com";
 
-type ShopifyVariant = { title: string; price: number; compare_at_price: number | null; available: boolean };
+// Priserne hentes fra /products/<handle>.json, som altid giver butikkens grundvaluta (DKK) med price_currency.
+// /products/<handle>.js giver derimod prisen i den valuta, der passer til landet, hvor serveren står
+// (Vercel i London gav britiske pund, så alle priser blev ca. 8,5 gange for lave). .js bruges derfor kun til lagerstatus.
+type JsonVariant = { id: number; title: string; price: string; compare_at_price: string | null; price_currency?: string };
+type JsVariant = { id: number; available: boolean };
+type Variant = { title: string; price: number; compare_at: number | null; available: boolean };
 
-async function fetchProduct(handle: string): Promise<ShopifyVariant[] | null> {
+const HEADERS = {
+  "user-agent": "FiskoMan prisopdatering (fiskoman.dk)",
+  cookie: "localization=DK; cart_currency=DKK",
+};
+
+async function getJson<T>(url: string): Promise<T | null> {
   try {
-    const res = await fetch(`https://${SHOP}/products/${handle}.js`, {
-      cache: "no-store",
-      signal: AbortSignal.timeout(15000),
-      headers: { "user-agent": "FiskoMan prisopdatering (fiskoman.dk)" },
-    });
+    const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(15000), headers: HEADERS });
     if (!res.ok) return null;
-    const j = (await res.json()) as { variants?: ShopifyVariant[] };
-    return j.variants ?? null;
+    return (await res.json()) as T;
   } catch {
     return null;
   }
+}
+
+async function fetchProduct(handle: string): Promise<Variant[] | null> {
+  const [json, js] = await Promise.all([
+    getJson<{ product?: { variants?: JsonVariant[] } }>(`https://${SHOP}/products/${handle}.json`),
+    getJson<{ variants?: JsVariant[] }>(`https://${SHOP}/products/${handle}.js`),
+  ]);
+  const variants = json?.product?.variants;
+  if (!variants?.length || !js?.variants?.length) return null;
+  // Sikkerhed: gem aldrig en pris, der ikke er i danske kroner
+  if (variants.some((v) => v.price_currency && v.price_currency.toUpperCase() !== "DKK")) return null;
+  const available = new Map(js.variants.map((v) => [v.id, !!v.available]));
+  const out: Variant[] = [];
+  for (const v of variants) {
+    const price = Number(v.price);
+    if (!Number.isFinite(price) || price <= 0) return null;
+    const compare = v.compare_at_price ? Number(v.compare_at_price) : NaN;
+    out.push({
+      title: v.title,
+      price,
+      compare_at: Number.isFinite(compare) && compare > 0 ? compare : null,
+      available: available.get(v.id) ?? false,
+    });
+  }
+  return out;
 }
 
 export async function GET(request: Request) {
@@ -60,9 +90,9 @@ export async function GET(request: Request) {
           shop: SHOP,
           handle,
           variant: v.title === "Default Title" ? "standard" : v.title,
-          price: v.price / 100, // Shopify .js giver prisen i øre
-          compare_at: v.compare_at_price ? v.compare_at_price / 100 : null,
-          available: !!v.available,
+          price: v.price, // kroner fra .json (ikke øre)
+          compare_at: v.compare_at,
+          available: v.available,
           checked_at: now,
         });
       }

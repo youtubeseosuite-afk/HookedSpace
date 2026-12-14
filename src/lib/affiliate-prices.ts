@@ -29,7 +29,11 @@ const norm = (s: string) => s.toLowerCase().replace(/[\s"'’]/g, "");
 export function pickPrice(rows: PriceRow[], handle: string, variant?: string): PriceRow | null {
   const own = rows.filter((r) => r.handle === handle.toLowerCase());
   if (!own.length) return null;
-  if (!variant) return own.reduce((a, b) => (b.price < a.price ? b : a));
+  if (!variant) {
+    // Laveste pris – helst blandt de varianter, der er på lager, så produktet ikke står som udsolgt, hvis en anden variant kan købes
+    const inStock = own.filter((r) => r.available);
+    return (inStock.length ? inStock : own).reduce((a, b) => (b.price < a.price ? b : a));
+  }
   const v = norm(variant);
   return own.find((r) => norm(r.variant) === v) ?? own.find((r) => norm(r.variant).includes(v)) ?? null;
 }
