@@ -246,7 +246,7 @@ Salinity er det sæt, butikken selv bruger på kysten på stille dage og i fjord
 
 **I sættet:** Sage Arrow 5100-4-stang, Sage Arbor XL 4/5/6-hjul, valgfri line (ellers en Rio Dart WF5F), bagline, forfang og spids.
 
-Et Sage-sæt til åhavørred om natten og skumbille. Nordic Anglers skriver, at det er perfekt til bulefluer og andre fluer til åen.
+Et Sage-sæt til havørred i åen. Nordic Anglers skriver, at det er perfekt til alt fra bulefluer til skumbiller.
 
 **Godt:** Sage-stang og -hjul, 10 fod til åen.
 
