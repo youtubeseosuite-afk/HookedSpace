@@ -42,8 +42,10 @@ export function pickPrice(rows: PriceRow[], handle: string, variant?: string): P
 export function fillPrices(markdown: string, rows: PriceRow[] = []) {
   return markdown.replace(PRICE_TOKEN, (_m, handle: string, variant: string | undefined, fb: string | undefined) => {
     const row = pickPrice(rows, handle, variant?.trim());
-    if (row) return formatKr(row.price) + (row.available ? "" : " (udsolgt lige nu)");
     const f = parseFallback(fb);
+    // Sikring: afviger den hentede pris helt vildt fra reserveprisen (fx pund i stedet for kroner), vises reserveprisen
+    const sane = row && (!Number.isFinite(f) || (row.price >= f * 0.4 && row.price <= f * 2.5));
+    if (row && sane) return formatKr(row.price) + (row.available ? "" : " (udsolgt lige nu)");
     return Number.isFinite(f) ? formatKr(f) : "se pris i butikken";
   });
 }
