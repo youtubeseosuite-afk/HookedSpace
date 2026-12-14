@@ -1,6 +1,6 @@
 // src/app/sitemap.ts
-// OPDATERET (/support i stedet for /faq). fiskoman.dk/sitemap.xml til Google: de faste offentlige sider, Fiskeskolen med de 5 emner,
-// alle udgivne artikler og alle godkendte virksomhedssider.
+// OPDATERET (offentlige opslag, offentlige grupper og /grupper kommer med). fiskoman.dk/sitemap.xml til Google: de faste offentlige sider,
+// Fiskeskolen med emnerne, alle udgivne artikler, alle godkendte virksomhedssider, offentlige grupper og offentlige opslag.
 // Hentes med den offentlige nøgle (som en gæst), så kun det, alle må se, kommer med.
 // Bygges ved hvert kald uden cache, så nye artikler kommer med med det samme (den gamle timecache viste forældede data).
 
@@ -21,6 +21,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...ARTICLE_CATEGORIES.map((c) => ({ url: `${SITE}/fiskeskole/${c.key}`, changeFrequency: "weekly" as const, priority: 0.8 })),
     { url: `${SITE}/vejr`, changeFrequency: "hourly", priority: 0.7 },
     ...FISHING_SPOTS.map((s) => ({ url: `${SITE}/vejr/${s.slug}`, changeFrequency: "hourly" as const, priority: 0.5 })),
+    { url: `${SITE}/grupper`, changeFrequency: "daily", priority: 0.5 },
     { url: `${SITE}/auktioner`, changeFrequency: "hourly", priority: 0.6 },
     { url: `${SITE}/virksomheder`, changeFrequency: "daily", priority: 0.7 },
     { url: `${SITE}/erhverv`, changeFrequency: "monthly", priority: 0.5 },
@@ -57,6 +58,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .limit(5000);
     for (const b of biz ?? []) {
       pages.push({ url: `${SITE}/v/${b.slug}`, lastModified: b.approved_at ?? undefined, changeFrequency: "weekly", priority: 0.6 });
+    }
+
+    const { data: groups } = await supabase
+      .from("groups")
+      .select("slug, created_at")
+      .eq("privacy", "public")
+      .limit(5000);
+    for (const g of groups ?? []) {
+      pages.push({ url: `${SITE}/g/${g.slug}`, changeFrequency: "daily", priority: 0.4 });
+    }
+
+    // Kun offentlige opslag. Opslag i private grupper eller kun for følgere kommer ikke med.
+    const { data: posts } = await supabase
+      .from("posts")
+      .select("id, created_at")
+      .eq("visibility", "public")
+      .is("group_id", null)
+      .order("created_at", { ascending: false })
+      .limit(5000);
+    for (const p of posts ?? []) {
+      pages.push({ url: `${SITE}/p/${p.id}`, lastModified: p.created_at, changeFrequency: "monthly", priority: 0.3 });
     }
   } catch {
     // Databasen svarer ikke: send de faste sider

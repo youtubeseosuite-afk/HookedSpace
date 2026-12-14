@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
     title,
     description,
     alternates: { canonical: `/p/${post.id}` },
-    robots: post.visibility === "public" ? undefined : { index: false },
+    robots: post.visibility === "public" && (!post.group || post.group.privacy === "public") ? undefined : { index: false },
     openGraph: {
       type: "article",
       siteName: "FiskoMan",

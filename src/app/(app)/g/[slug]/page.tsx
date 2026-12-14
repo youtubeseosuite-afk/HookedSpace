@@ -19,8 +19,16 @@ type Params = { slug: string };
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { slug } = await params;
   const supabase = await createClient();
-  const { data } = await supabase.from("groups").select("name").eq("slug", slug).maybeSingle();
-  return { title: data?.name ?? "Gruppe" };
+  const { data } = await supabase.from("groups").select("name, description, city, privacy").eq("slug", slug).maybeSingle();
+  if (!data) return { title: "Gruppe", robots: { index: false } };
+  const description = (data.description?.slice(0, 160) || `${data.name}${data.city ? ` i ${data.city}` : ""}: en gruppe for lystfiskere på FiskoMan.`).trim();
+  return {
+    title: data.name,
+    description,
+    alternates: { canonical: `/g/${slug}` },
+    // Private grupper skal ikke findes på Google
+    robots: data.privacy === "public" ? undefined : { index: false },
+  };
 }
 
 export default async function GroupPage({
