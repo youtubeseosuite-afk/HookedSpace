@@ -1,12 +1,13 @@
 // src/app/glemt/forms.tsx
-// NY FIL. De to formularer på /glemt: nulstil adgangskode (mail fra Supabase) og find din login-email (mail via brugernavn).
+// OPDATERET (Cloudflare Turnstile på nulstil adgangskode). De to formularer på /glemt: nulstil adgangskode (mail fra Supabase) og find din login-email (mail via brugernavn).
 
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { sendEmailHint, type HintState } from "./actions";
+import Turnstile, { TURNSTILE_SITE_KEY, type TurnstileHandle } from "@/components/turnstile";
 
 const inputClass =
   "w-full rounded-lg border border-mist-100 bg-mist-50 px-3 py-2.5 text-deep-950 outline-none focus:border-deep-700 focus:bg-white";
@@ -27,19 +28,32 @@ export function ResetPasswordForm() {
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const turnstile = useRef<TurnstileHandle>(null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (TURNSTILE_SITE_KEY && !captchaToken) {
+      setError("Vent et øjeblik, mens vi tjekker, at du ikke er en robot. Prøv så igen.");
+      return;
+    }
     setBusy(true);
     setError(null);
     const supabase = createClient();
+    const token = captchaToken ?? undefined;
+    turnstile.current?.reset();
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
       redirectTo: `${window.location.origin}/auth/callback?next=/nyt-adgangskode`,
+      captchaToken: token,
     });
     setBusy(false);
     // Vis samme besked uanset om emailen findes – men sig til ved for mange forsøg
     if (error && /rate|seconds|too many/i.test(error.message)) {
       setError("Du har bedt om for mange mails. Vent lidt og prøv igen.");
+      return;
+    }
+    if (error && /captcha/i.test(error.message)) {
+      setError("Sikkerhedstjekket mislykkedes. Vent et øjeblik og prøv igen.");
       return;
     }
     setSent(true);
@@ -69,6 +83,7 @@ export function ResetPasswordForm() {
           className={inputClass}
         />
       </div>
+      <Turnstile ref={turnstile} onToken={setCaptchaToken} />
       {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
       <button disabled={busy} className={btnClass}>
         {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
