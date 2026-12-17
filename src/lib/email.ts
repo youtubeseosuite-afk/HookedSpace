@@ -1,5 +1,5 @@
 // src/lib/email.ts
-// OPDATERET (sendEmailBatch til nyhedsmails, med afmeldings-headers). Sender mails fra FiskoMan via Resend (domænet fiskoman.dk er sat op hos Resend).
+// OPDATERET (påmindelse om at gøre profilen færdig; tidligere: sendEmailBatch til nyhedsmails, med afmeldings-headers). Sender mails fra FiskoMan via Resend (domænet fiskoman.dk er sat op hos Resend).
 // Kræver RESEND_API_KEY i Vercel. Mangler nøglen, eller fejler Resend, sker der ingenting – mail må aldrig stoppe en handling.
 // Kun til serveren.
 
@@ -135,6 +135,27 @@ export function businessRejectedEmail(name: string, reason: string | null) {
       button: { label: "Send ny ansøgning", url },
     }),
     text: `Ansøgningen blev ikke godkendt.\n\nVi kunne ikke godkende virksomhedssiden ${name}.\nBegrundelse: ${reason ?? "Der mangler oplysninger i ansøgningen."}\n\nSend en ny ansøgning: ${url}\n\nHar du spørgsmål, så svar på denne mail.\nFiskoMan`,
+  };
+}
+
+// ---------- Påmindelse om at gøre profilen færdig ----------
+
+// confirmed = false: emailen er ikke bekræftet, knappen bekræfter og logger ind.
+// confirmed = true: emailen er bekræftet, men profilen (brugernavn m.m.) er ikke lavet færdig.
+export function completeProfileReminderEmail(url: string, confirmed: boolean) {
+  const heading = confirmed ? "Din profil er næsten klar" : "Du mangler kun ét klik";
+  const first = confirmed
+    ? "Du har oprettet dig på FiskoMan, men din profil er ikke gjort færdig endnu."
+    : "Du er begyndt at oprette en profil på FiskoMan, men din email er ikke bekræftet endnu.";
+  const second = confirmed
+    ? "Vælg et brugernavn og fortæl lidt om dit fiskeri, så kan du dele fangster og følge andre lystfiskere. Det tager et par minutter."
+    : "Klik på knappen for at bekræfte din email og gøre profilen færdig. Det tager et par minutter.";
+  const label = confirmed ? "Gør min profil færdig" : "Bekræft og kom i gang";
+  const after = "Har du ikke oprettet dig på FiskoMan, kan du se bort fra denne mail.";
+  return {
+    subject: confirmed ? "Gør din profil på FiskoMan færdig" : "Bekræft din email og kom i gang på FiskoMan",
+    html: emailLayout({ heading, paragraphs: [first, second], button: { label, url }, after }),
+    text: `${heading}\n\n${first}\n${second}\n\n${label}: ${url}\n\n${after}\nFiskoMan`,
   };
 }
 
