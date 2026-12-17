@@ -1,5 +1,5 @@
 // src/app/admin/medlemmer/[id]/page.tsx
-// NY FIL. Admin: ét medlem. Profil, email og login, aktivitet (30 dage), seneste opslag og kommentarer,
+// OPDATERET (boks med påmindelse til profiler der ikke er færdige). Admin: ét medlem. Profil, email og login, aktivitet (30 dage), seneste opslag og kommentarer,
 // grupper, rapporter om og fra brugeren, og ban-panelet.
 
 import type { Metadata } from "next";
@@ -18,6 +18,7 @@ import {
   sinceText,
 } from "../../format";
 import BanPanel from "./ban-panel";
+import ReminderButton from "../reminder-button";
 
 export const metadata: Metadata = { title: "Medlem" };
 
@@ -94,6 +95,11 @@ export default async function AdminMemberPage({ params }: { params: Promise<Para
       db.from("posts").select("created_at").eq("user_id", id).gt("created_at", d30).limit(2000),
       db.from("post_comments").select("created_at").eq("user_id", id).gt("created_at", d30).limit(2000),
     ]);
+
+  // Hvornår der sidst er sendt en påmindelse om at gøre profilen færdig, og om emailen er bekræftet
+  const { data: authUser } = m.username ? { data: null } : await db.auth.admin.getUserById(id);
+  const reminderSentAt = (authUser?.user?.app_metadata?.reminder_sent_at as string | undefined) ?? null;
+  const emailConfirmed = !!authUser?.user?.email_confirmed_at;
 
   let bannedByName: string | null = null;
   if (ban.data?.banned_by) {
@@ -267,6 +273,20 @@ export default async function AdminMemberPage({ params }: { params: Promise<Para
         </div>
 
         <div className="space-y-4">
+          {!m.username && !m.is_banned && (
+            <Box title="Profilen er ikke færdig">
+              <p className="mb-3 text-sm text-deep-700">
+                {emailConfirmed
+                  ? "Emailen er bekræftet, men brugernavn og profil mangler."
+                  : "Emailen er ikke bekræftet. Påmindelsen har et link, der bekræfter den."}{" "}
+                {reminderSentAt ? `Sidste påmindelse: ${dkDateTime(reminderSentAt)}.` : "Der er ikke sendt en påmindelse endnu."}
+              </p>
+              <p className="mb-3 text-xs text-deep-700">
+                Send kun til rigtige personer. Spam-profiler bruger ofte andres emails, og en mail til dem skader fiskoman.dk&apos;s afsender-ry.
+              </p>
+              <ReminderButton userId={m.id} />
+            </Box>
+          )}
           <BanPanel
             userId={m.id}
             isBanned={m.is_banned}

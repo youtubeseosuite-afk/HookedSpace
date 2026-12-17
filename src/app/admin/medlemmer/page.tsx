@@ -1,5 +1,5 @@
 // src/app/admin/medlemmer/page.tsx
-// NY FIL. Admin: alle medlemmer med aktivitet. Søg på navn, brugernavn eller email,
+// OPDATERET (knap: send påmindelse til profiler der ikke er færdige). Admin: alle medlemmer med aktivitet. Søg på navn, brugernavn eller email,
 // filtrér (bortviste, rapporterede, inaktive, admins) og sortér. 50 pr. side.
 
 import type { Metadata } from "next";
@@ -8,6 +8,7 @@ import { Search, ChevronLeft, ChevronRight } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { regionLabel } from "@/lib/regions";
 import { dkDate, sinceText } from "../format";
+import ReminderButton from "./reminder-button";
 
 export const metadata: Metadata = { title: "Medlemmer" };
 
@@ -241,6 +242,7 @@ export default async function AdminMembersPage({ searchParams }: { searchParams:
                       </span>
                     )}
                     {!r.username && <span className="rounded bg-lure-400/30 px-1.5 py-0.5 text-xs text-deep-900">Ikke færdig</span>}
+                    {!r.username && !r.is_banned && <ReminderButton userId={r.id} compact />}
                   </div>
                 </td>
               </tr>
