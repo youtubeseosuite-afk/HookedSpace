@@ -1,5 +1,5 @@
 // src/components/app-shell.tsx
-// OPDATERET (Beskeder og Notifikationer åbner bokse fra topbjælken). Desktop: Beskeder, Notifikationer, Ny Post og profilbillede i topbjælken; Log ud nederst i sidebaren. Gæster får samme menu; punkter der kræver profil åbner opret-profil-boksen. App-rammen: smal sidebar på tablet/desktop (ikoner, tekst ved hover) og topbar med burger-menu på mobil.
+// OPDATERET (Put & Take, Fiskeguider, Grejbutikker og Foreninger fjernet fra menuen; tidligere: Beskeder og Notifikationer åbner bokse fra topbjælken). Desktop: Beskeder, Notifikationer, Ny Post og profilbillede i topbjælken; Log ud nederst i sidebaren. Gæster får samme menu; punkter der kræver profil åbner opret-profil-boksen. App-rammen: smal sidebar på tablet/desktop (ikoner, tekst ved hover) og topbar med burger-menu på mobil.
 
 "use client";
 
@@ -20,10 +20,6 @@ import {
   Settings,
   LifeBuoy,
   Gavel,
-  Waves,
-  Compass,
-  Store,
-  Handshake,
   GraduationCap,
   CloudSun,
   LogIn,
@@ -163,10 +159,6 @@ export default function AppShell({
         { href: "/beskeder", label: "Beskeder", icon: MessageCircle, join: "Opret en gratis profil for at skrive med andre lystfiskere." },
         { href: "/grupper", label: "Grupper", icon: Users },
         { href: "/auktioner", label: "GrejAuktionen", icon: Gavel },
-        { href: "/virksomheder?type=put_take", label: "Put & Take", icon: Waves },
-        { href: "/virksomheder?type=guide", label: "Fiskeguider", icon: Compass },
-        { href: "/virksomheder?type=grejbutik", label: "Grejbutikker", icon: Store },
-        { href: "/virksomheder?type=forening", label: "Foreninger", icon: Handshake },
         { href: "/fiskeskole", label: "Fiskeskolen", icon: GraduationCap },
         { href: "/vejr", label: "Fiskevejr", icon: CloudSun },
         { href: "/support", label: "Support", icon: LifeBuoy },
@@ -182,10 +174,6 @@ export default function AppShell({
           badge: unread,
         },
         { href: "/grupper", label: "Grupper", icon: Users },
-        { href: "/virksomheder?type=put_take", label: "Put & Take", icon: Waves },
-        { href: "/virksomheder?type=guide", label: "Fiskeguider", icon: Compass },
-        { href: "/virksomheder?type=grejbutik", label: "Grejbutikker", icon: Store },
-        { href: "/virksomheder?type=forening", label: "Foreninger", icon: Handshake },
         { href: "/fiskeskole", label: "Fiskeskolen", icon: GraduationCap },
         { href: "/vejr", label: "Fiskevejr", icon: CloudSun },
         { href: "/inviter", label: "Inviter venner", icon: UserPlus },
@@ -195,7 +183,7 @@ export default function AppShell({
   // Desktop-sidebaren: Beskeder og Notifikationer ligger i topbjælken i stedet (gæster beholder Beskeder som "opret profil"-knap)
   const sideNav = guest ? nav : nav.filter((i) => i.href !== "/beskeder" && i.href !== NOTIFICATIONS_PATH);
 
-  // Links med ?type= (Put & Take, Fiskeguider …) markeres ikke som aktive, da de deler samme side
+  // Links med ?type= markeres ikke som aktive
   const isActive = (href: string) =>
     (!href.includes("?") && pathname === href) || (!href.includes("?") && pathname.startsWith(href + "/")) || (href === "/grupper" && pathname.startsWith("/g/"));
 
