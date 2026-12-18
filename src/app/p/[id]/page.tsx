@@ -20,13 +20,27 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   if (!post) return { title: "Opslag ikke fundet", robots: { index: false } };
 
   const name = post.author.display_name ?? post.author.username;
-  const catchText = post.species
-    ? [post.species.name, post.weight_kg && `${post.weight_kg} kg`, post.length_cm && `${post.length_cm} cm`]
+  // Genopslag uden eget indhold: brug originalens. Delt artikel: brug artiklens titel og teaser.
+  const own = post.images.length > 0 || !!post.species || !!post.body?.trim();
+  const src = !own && post.shared ? post.shared : post;
+  const article = post.shared_article;
+  const catchText = src.species
+    ? [src.species.name, src.weight_kg && `${src.weight_kg} kg`, src.length_cm && `${src.length_cm} cm`]
         .filter(Boolean)
         .join(" · ")
     : "";
-  const description = (post.body?.slice(0, 160) || catchText || `Se ${name}s opslag på FiskoMan`).trim();
-  const title = catchText ? `${name}: ${catchText}` : `${name} på FiskoMan`;
+  const description = (
+    post.body?.trim().slice(0, 160) ||
+    src.body?.trim().slice(0, 160) ||
+    article?.teaser?.slice(0, 160) ||
+    catchText ||
+    `Se ${name}s opslag på FiskoMan`
+  ).trim();
+  const title = catchText
+    ? `${name}: ${catchText}`
+    : article
+      ? `${article.title} – delt af ${name} på FiskoMan`
+      : `${name} på FiskoMan`;
   return {
     title,
     description,
