@@ -168,6 +168,11 @@ export default function ArticleBody({
       // Produktbilleder vises direkte fra butikkens server (Partner-ads tillader ikke, at de gemmes lokalt).
       // De vises mindre og på hvid baggrund, så en lang stang eller et lille hjul ikke fylder hele kolonnen.
       const url = typeof src === "string" ? src : "";
+      // Små månefase-ikoner (månekalenderen) vises på linje med teksten, fx i en tabel
+      if (url.startsWith("/maane/")) {
+        // eslint-disable-next-line @next/next/no-img-element
+        return <img src={url} alt={alt ?? ""} title={alt ?? ""} width={28} height={28} className="inline-block h-7 w-7 align-middle" />;
+      }
       if (/^https:\/\/cdn\.shopify\.com\//.test(url)) {
         return (
           <span className="my-5 block">
