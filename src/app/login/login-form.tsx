@@ -1,12 +1,13 @@
 // src/app/login/login-form.tsx
-// OPDATERET (link til Glemt adgangskode eller email). Login-formular: log ind / opret profil med email og adgangskode, eller med Google.
+// OPDATERET (Cloudflare Turnstile mod spam-oprettelser; tidligere: link til Glemt adgangskode eller email). Login-formular: log ind / opret profil med email og adgangskode, eller med Google.
 
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import Turnstile, { TURNSTILE_SITE_KEY, type TurnstileHandle } from "@/components/turnstile";
 
 type Mode = "login" | "signup";
 
@@ -17,6 +18,7 @@ function translateError(message: string): string {
   if (m.includes("already registered")) return "Der findes allerede en profil med den email.";
   if (m.includes("password should be at least")) return "Adgangskoden skal være mindst 8 tegn.";
   if (m.includes("banned")) return "Din profil er bortvist fra FiskoMan. Kontakt os, hvis du mener, det er en fejl.";
+  if (m.includes("captcha")) return "Sikkerhedstjekket mislykkedes. Vent et øjeblik og prøv igen.";
   if (m.includes("rate limit")) return "For mange forsøg. Vent lidt og prøv igen.";
   if (m.includes("valid email") || m.includes("invalid format")) return "Skriv en gyldig email.";
   if (m.includes("signups not allowed") || m.includes("signup is disabled"))
@@ -53,6 +55,8 @@ export default function LoginForm({
         : null
   );
   const [info, setInfo] = useState<string | null>(null);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const turnstile = useRef<TurnstileHandle>(null);
 
   const callbackUrl = () =>
     `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
@@ -81,11 +85,18 @@ export default function LoginForm({
       return;
     }
 
+    if (TURNSTILE_SITE_KEY && !captchaToken) {
+      setError("Vent et øjeblik, mens vi tjekker, at du ikke er en robot. Prøv så igen.");
+      return;
+    }
     setLoading(true);
     const supabase = createClient();
+    const token = captchaToken ?? undefined;
+    // En token kan kun bruges én gang
+    turnstile.current?.reset();
 
     if (mode === "login") {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      const { error } = await supabase.auth.signInWithPassword({ email, password, options: { captchaToken: token } });
       if (error) {
         setError(translateError(error.message));
         setLoading(false);
@@ -102,6 +113,7 @@ export default function LoginForm({
       // Kommer man fra /erhverv (next = /virksomhed/...), gemmes det på kontoen,
       // så opsætningen bliver virksomhedsudgaven – også hvis bekræftelsesmailen åbnes i en anden browser
       options: {
+        captchaToken: token,
         emailRedirectTo: callbackUrl(),
         ...(next.startsWith("/virksomhed") ? { data: { flow: "erhverv" } } : {}),
       },
@@ -199,6 +211,9 @@ export default function LoginForm({
             </Link>
           )}
         </div>
+
+        <Turnstile ref={turnstile} onToken={setCaptchaToken} />
+
 
         {error && (
           <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
