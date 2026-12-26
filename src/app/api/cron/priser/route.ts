@@ -28,14 +28,25 @@ const HEADERS = {
   cookie: "localization=DK; cart_currency=DKK",
 };
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// Butikken bremser os (HTTP 429), hvis vi spørger for tit. Ved 429 venter vi lidt og prøver én gang mere.
 async function getJson<T>(url: string): Promise<T | null> {
-  try {
-    const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(15000), headers: HEADERS });
-    if (!res.ok) return null;
-    return (await res.json()) as T;
-  } catch {
-    return null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(15000), headers: HEADERS });
+      if (res.status === 429) {
+        const wait = Number(res.headers.get("retry-after"));
+        await sleep(Number.isFinite(wait) && wait > 0 ? Math.min(wait, 5) * 1000 : 2000);
+        continue;
+      }
+      if (!res.ok) return null;
+      return (await res.json()) as T;
+    } catch {
+      return null;
+    }
   }
+  return null;
 }
 
 async function fetchProduct(handle: string): Promise<Variant[] | null> {
@@ -80,28 +91,46 @@ export async function GET(request: Request) {
     .ilike("body", "%{{pris:%");
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-  const handles = [...new Set((articles ?? []).flatMap((a) => priceHandles(a.body ?? "")))];
+  // Blandes, så det ikke altid er de samme produkter, der står sidst i køen
+  const handles = [...new Set((articles ?? []).flatMap((a) => priceHandles(a.body ?? "")))].sort(() => Math.random() - 0.5);
   const now = new Date().toISOString();
+  const started = Date.now();
   const rows: Record<string, unknown>[] = [];
-  const missing: string[] = [];
-  for (let i = 0; i < handles.length; i += 5) {
-    const batch = handles.slice(i, i + 5);
-    const results = await Promise.all(batch.map(fetchProduct));
-    batch.forEach((handle, k) => {
-      const variants = results[k];
-      if (!variants?.length) return void missing.push(handle);
-      for (const v of variants) {
-        rows.push({
-          shop: SHOP,
-          handle,
-          variant: v.title === "Default Title" ? "standard" : v.title,
-          price: v.price, // kroner fra .json (ikke øre)
-          compare_at: v.compare_at,
-          available: v.available,
-          checked_at: now,
-        });
-      }
-    });
+  const results = new Map<string, Variant[]>();
+
+  // Hent roligt: 2 produkter ad gangen med en lille pause, så butikken ikke bremser os
+  const run = async (list: string[], size: number, pause: number) => {
+    for (let i = 0; i < list.length; i += size) {
+      if (Date.now() - started > 50_000) break; // stop i god tid før tidsgrænsen
+      const batch = list.slice(i, i + size);
+      const got = await Promise.all(batch.map(fetchProduct));
+      batch.forEach((h, k) => {
+        if (got[k]?.length) results.set(h, got[k]!);
+      });
+      await sleep(pause);
+    }
+  };
+  await run(handles, 2, 300);
+  // Anden runde for dem, der fejlede: ét ad gangen
+  const retry = handles.filter((h) => !results.has(h));
+  if (retry.length) {
+    await sleep(1500);
+    await run(retry, 1, 500);
+  }
+
+  const missing = handles.filter((h) => !results.has(h));
+  for (const [handle, variants] of results) {
+    for (const v of variants) {
+      rows.push({
+        shop: SHOP,
+        handle,
+        variant: v.title === "Default Title" ? "standard" : v.title,
+        price: v.price, // kroner fra .json (ikke øre)
+        compare_at: v.compare_at,
+        available: v.available,
+        checked_at: now,
+      });
+    }
   }
   if (rows.length) {
     const { error: upErr } = await db.from("affiliate_prices").upsert(rows, { onConflict: "shop,handle,variant" });
