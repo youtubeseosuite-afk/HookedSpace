@@ -12,7 +12,7 @@ import { getCurrentProfile } from "@/lib/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 300; // Pro: op til 5 minutter
 
 const SHOP = "nordicanglers.com";
 
@@ -110,7 +110,7 @@ export async function GET(request: Request) {
   // Hent roligt: 2 produkter ad gangen med en lille pause, så butikken ikke bremser os
   const run = async (list: string[], size: number, pause: number) => {
     for (let i = 0; i < list.length; i += size) {
-      if (Date.now() - started > 50_000) break; // stop i god tid før tidsgrænsen
+      if (Date.now() - started > 270_000) break; // stop i god tid før tidsgrænsen (300 sek.)
       const batch = list.slice(i, i + size);
       batch.forEach((h) => attempted.add(h));
       const got = await Promise.all(batch.map(fetchProduct));
