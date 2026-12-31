@@ -50,7 +50,7 @@ Silkesnoren kan sidde godt fast i tænderne, og hornfisken vrider sig meget.
 - **Klip, hvis det er svært.** Sidder trådene helt fast, så klip silkesnoren af og bind en ny på. Det går hurtigere og skåner fisken.
 - **Afliv fisken hurtigt,** hvis du vil beholde den. Skal den genudsættes, så hold den i vandet, mens du piller trådene ud.
 
-## Hvornår skal du bruge silkesnor?
+## Hvornår skal du bruge silkesnor til hornfisk?
 
 Silkesnoren er bedst, når du mister mange fisk på krog, og når hornfisken bare napper i halen af blinket. Hornfiskesæsonen går fra midt i april til ind i juni og topper typisk i begyndelsen af maj.
 
