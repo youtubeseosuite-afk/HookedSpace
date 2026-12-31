@@ -12,7 +12,7 @@ import { getCurrentProfile } from "@/lib/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 300; // Pro: op til 5 minutter
 
 const SHOP = "nordicanglers.com";
 
@@ -91,18 +91,28 @@ export async function GET(request: Request) {
     .ilike("body", "%{{pris:%");
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-  // Blandes, så det ikke altid er de samme produkter, der står sidst i køen
-  const handles = [...new Set((articles ?? []).flatMap((a) => priceHandles(a.body ?? "")))].sort(() => Math.random() - 0.5);
+  // Butikken tillader ikke, at vi henter alle produkter på én gang. Derfor tager vi dem, der er længst tid siden
+  // blev opdateret, først. Det, vi ikke når i dag, kommer først i køen i morgen. Nye produkter kommer allerførst.
+  const all = [...new Set((articles ?? []).flatMap((a) => priceHandles(a.body ?? "")))];
+  const { data: seen } = await db.from("affiliate_prices").select("handle, checked_at").eq("shop", SHOP).in("handle", all);
+  const last = new Map<string, string>();
+  for (const r of seen ?? []) {
+    const prev = last.get(r.handle);
+    if (!prev || r.checked_at > prev) last.set(r.handle, r.checked_at);
+  }
+  const handles = [...all].sort((a, b) => (last.get(a) ?? "").localeCompare(last.get(b) ?? ""));
   const now = new Date().toISOString();
   const started = Date.now();
   const rows: Record<string, unknown>[] = [];
   const results = new Map<string, Variant[]>();
+  const attempted = new Set<string>();
 
   // Hent roligt: 2 produkter ad gangen med en lille pause, så butikken ikke bremser os
   const run = async (list: string[], size: number, pause: number) => {
     for (let i = 0; i < list.length; i += size) {
-      if (Date.now() - started > 50_000) break; // stop i god tid før tidsgrænsen
+      if (Date.now() - started > 270_000) break; // stop i god tid før tidsgrænsen (300 sek.)
       const batch = list.slice(i, i + size);
+      batch.forEach((h) => attempted.add(h));
       const got = await Promise.all(batch.map(fetchProduct));
       batch.forEach((h, k) => {
         if (got[k]?.length) results.set(h, got[k]!);
@@ -118,7 +128,10 @@ export async function GET(request: Request) {
     await run(retry, 1, 500);
   }
 
-  const missing = handles.filter((h) => !results.has(h));
+  // "missing" er kun dem, vi faktisk prøvede og ikke fik. "skipped" er dem, vi ikke nåede i denne kørsel.
+  const tried = new Set([...results.keys(), ...attempted]);
+  const missing = handles.filter((h) => tried.has(h) && !results.has(h));
+  const skipped = handles.filter((h) => !tried.has(h)).length;
   for (const [handle, variants] of results) {
     for (const v of variants) {
       rows.push({
@@ -137,5 +150,5 @@ export async function GET(request: Request) {
     if (upErr) return NextResponse.json({ error: upErr.message }, { status: 500 });
   }
   for (const a of articles ?? []) revalidatePath(articlePath(a));
-  return NextResponse.json({ products: handles.length, variants: rows.length, missing });
+  return NextResponse.json({ products: handles.length, updated: results.size, variants: rows.length, missing, skipped });
 }
