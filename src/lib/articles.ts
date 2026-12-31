@@ -41,6 +41,18 @@ export function isLive(a: { status?: string; published_at: string | null }) {
   return (a.status ?? "published") === "published" && !!a.published_at && new Date(a.published_at).getTime() <= Date.now();
 }
 
+// Slugs på alle artikler, der er live lige nu. Bruges til at skjule links til planlagte artikler (ellers 404).
+export async function liveArticleSlugs(): Promise<Set<string>> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("articles")
+    .select("slug")
+    .eq("status", "published")
+    .lte("published_at", new Date().toISOString())
+    .limit(2000);
+  return new Set((data ?? []).map((r: { slug: string }) => r.slug));
+}
+
 export async function listArticles({ category, limit = 50 }: { category?: string; limit?: number } = {}) {
   const supabase = await createClient();
   let q = supabase

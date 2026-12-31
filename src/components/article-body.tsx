@@ -69,11 +69,22 @@ function hasAffiliateLinks(markdown: string) {
   return /https?:\/\/[^\s)]*partner-ads\.com/i.test(markdown);
 }
 
+// Et link til en Fiskeskole-artikel: /fiskeskole/<kategori>/<slug>
+function articleSlugOf(href: string | undefined) {
+  if (!href) return null;
+  const path = href.replace(/^https?:\/\/(www\.)?fiskoman\.dk/, "").split(/[?#]/)[0];
+  const m = path.match(/^\/fiskeskole\/[^/]+\/([^/]+)\/?$/);
+  return m ? m[1] : null;
+}
+
 export default function ArticleBody({
   markdown,
   beforeHeading,
+  liveSlugs,
 }: {
   markdown: string;
+  // Er den sat, vises links til artikler, der ikke er live endnu, som almindelig tekst (så Google ikke finder en 404)
+  liveSlugs?: Set<string>;
   // Indsæt noget før mellemrubrik nr. index (0 = første ##)
   beforeHeading?: { index: number; node: React.ReactNode };
 }) {
@@ -147,6 +158,8 @@ export default function ArticleBody({
       return <p className="my-5">{children}</p>;
     },
     a: ({ href, children }) => {
+      const target = articleSlugOf(href);
+      if (liveSlugs && target && !liveSlugs.has(target)) return <>{children}</>;
       const external = href?.startsWith("http") && !href.includes("fiskoman.dk");
       const sponsored = isAffiliateLink(href);
       return (

@@ -19,7 +19,7 @@ import {
   tableOfContents,
   type ArticleComment,
 } from "@/lib/article-options";
-import { getArticle, isLive, latestCatches, listArticles, relatedArticles } from "@/lib/articles";
+import { getArticle, isLive, latestCatches, listArticles, liveArticleSlugs, relatedArticles } from "@/lib/articles";
 import { getCurrentProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import ArticleBody from "@/components/article-body";
@@ -211,6 +211,7 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
         <div className="mt-6">
           <ArticleBody
             markdown={body}
+            liveSlugs={await liveArticleSlugs()}
             beforeHeading={midCta !== null && midNode ? { index: midCta, node: midNode } : undefined}
           />
         </div>
