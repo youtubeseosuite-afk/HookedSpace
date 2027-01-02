@@ -4,6 +4,7 @@
 // Hentes med den offentlige nøgle (som en gæst), så kun det, alle må se, kommer med.
 // Bygges ved hvert kald uden cache, så nye artikler kommer med med det samme (den gamle timecache viste forældede data).
 
+import { GREJ_PRODUCTS } from "@/lib/grej-products";
 import type { MetadataRoute } from "next";
 import { createClient } from "@supabase/supabase-js";
 import { ARTICLE_CATEGORIES, articlePath } from "@/lib/article-options";
@@ -20,6 +21,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE}/fiskeskole`, changeFrequency: "daily", priority: 0.9 },
     ...ARTICLE_CATEGORIES.map((c) => ({ url: `${SITE}/fiskeskole/${c.key}`, changeFrequency: "weekly" as const, priority: 0.8 })),
     { url: `${SITE}/vejr`, changeFrequency: "hourly", priority: 0.7 },
+    ...GREJ_PRODUCTS.map((p) => ({ url: `${SITE}/grej/${p.slug}`, changeFrequency: "daily" as const, priority: 0.5 })),
     ...FISHING_SPOTS.map((s) => ({ url: `${SITE}/vejr/${s.slug}`, changeFrequency: "hourly" as const, priority: 0.5 })),
     { url: `${SITE}/grupper`, changeFrequency: "daily", priority: 0.5 },
     { url: `${SITE}/auktioner`, changeFrequency: "hourly", priority: 0.6 },
